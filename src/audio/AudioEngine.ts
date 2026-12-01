@@ -1,4 +1,4 @@
-import { CacheStorage, SplendidGrandPiano } from "smplr";
+import { CacheStorage, Reverb, SplendidGrandPiano } from "smplr";
 import type { PlayEvent } from "../core/types";
 
 export type PianoState = "off" | "loading" | "ready" | "fallback";
@@ -62,7 +62,7 @@ export class AudioEngine {
     try {
       const piano = SplendidGrandPiano(this.ctx, {
         storage: new CacheStorage("learn-piano-samples"),
-        decayTime: 0.6,
+        decayTime: 1.2,
         volume: 100,
         onLoadProgress: (p) => {
           if (p.total > 0) this.set({ progress: p.loaded / p.total });
@@ -70,6 +70,12 @@ export class AudioEngine {
       });
       piano.load.then(
         () => {
+          try {
+            // A little room sound, like a grand in a hall rather than a dry recording.
+            piano.output.addEffect("reverb", Reverb(this.ctx!), 0.18);
+          } catch {
+            /* plays dry if the browser can't run the reverb */
+          }
           this.piano = piano;
           this.set({ piano: "ready", progress: 1 });
         },
