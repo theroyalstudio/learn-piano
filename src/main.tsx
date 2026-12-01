@@ -11,3 +11,10 @@ createRoot(document.getElementById("root")!).render(
     <App services={services} />
   </StrictMode>,
 );
+
+// Offline support and "install as an app", only in the built version.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  });
+}

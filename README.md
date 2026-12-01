@@ -4,7 +4,15 @@ A personal piano teacher in the browser. It listens to a MIDI keyboard (built ar
 
 The product plan lives in the project's plan document. This repository follows its roadmap: M1 MIDI and keyboard, M2 timing and evaluation, M3 lessons, M4 MVP.
 
-## Run it
+## Open the app
+
+Once GitHub Pages is on (Settings → Pages → Source: **GitHub Actions**), every merge to `main` publishes the app to:
+
+**https://theroyalstudio.github.io/learn-piano/**
+
+Open it in Chrome, Dia or Edge. To keep it in your Dock like any other app, use the browser's install option (in Chrome: the install icon at the right of the address bar, or ⋮ → Cast, save and share → Install page as app). After the first visit it also opens without an internet connection.
+
+## Run it locally (for development)
 
 Needs Node 20 or later.
 
