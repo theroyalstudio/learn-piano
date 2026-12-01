@@ -114,6 +114,69 @@ export class AudioEngine {
     this.sustained.clear();
   }
 
+  /**
+   * Converts between the audio clock (seconds) and the performance.now() clock (ms) that MIDI
+   * timestamps use, measured at the speakers: a click scheduled at audio time t is heard at
+   * audioToPerf(t).
+   */
+  perfToAudio(ms: number): number {
+    const { contextTime, performanceTime } = this.stamp();
+    return contextTime + (ms - performanceTime) / 1000;
+  }
+
+  audioToPerf(t: number): number {
+    const { contextTime, performanceTime } = this.stamp();
+    return performanceTime + (t - contextTime) * 1000;
+  }
+
+  private stamp(): { contextTime: number; performanceTime: number } {
+    const ctx = this.ctx!;
+    const ts = ctx.getOutputTimestamp?.();
+    if (ts && ts.performanceTime && ts.contextTime !== undefined) {
+      return { contextTime: ts.contextTime, performanceTime: ts.performanceTime };
+    }
+    const latency = (ctx.baseLatency ?? 0) + (ctx.outputLatency ?? 0);
+    return { contextTime: ctx.currentTime - latency, performanceTime: performance.now() };
+  }
+
+  get ready(): boolean {
+    return !!this.ctx && this.ctx.state === "running";
+  }
+
+  get now(): number {
+    return this.ctx?.currentTime ?? 0;
+  }
+
+  /** A short metronome click at audio time `time`; accented clicks are higher. Plays even when note sound is off. */
+  click(time: number, accent: boolean, volume = 0.5): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = accent ? 1760 : 1320;
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(volume * (accent ? 1 : 0.7), time + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time);
+    osc.stop(time + 0.06);
+  }
+
+  /** Plays a note at an exact audio time, for demonstrations. */
+  playAt(midi: number, time: number, durationS: number, velocity = 80): void {
+    if (!this.ctx) return;
+    if (this.piano) {
+      this.piano.start({ note: midi, velocity, time, duration: durationS });
+      return;
+    }
+    const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000);
+    window.setTimeout(() => {
+      const v = this.toneVoice(midi, velocity);
+      window.setTimeout(() => v.stop(), durationS * 1000);
+    }, delayMs);
+  }
+
   /** Silences everything, e.g. when the MIDI device is unplugged mid-note. */
   panic(): void {
     for (const v of this.voices.values()) v.stop();

@@ -53,8 +53,10 @@ Computer keys play notes too: A W S E D F T G Y H U J K is C to C, Z and X chang
 | Path | Module |
 | --- | --- |
 | `src/midi/` | Web MIDI access, device choice, hot-plug, message parsing |
+| `src/engine/` | Evaluator (right, early, late, wrong, missed), feedback in words, wait mode, practice sessions |
+| `src/curriculum/` | Exercises, written in a compact note format (`melody("R", "C4 D4 E4:h")`) |
 | `src/core/` | Shared note bus, session state, range calibration |
-| `src/audio/` | Piano sampler (cached for offline) with a built-in fallback tone, sustain pedal |
+| `src/audio/` | Piano sampler (cached for offline) with a built-in fallback tone, sustain pedal, metronome, latency measurement |
 | `src/input/` | Computer-keyboard input |
 | `src/music/` | Note names and MIDI numbers |
 | `src/ui/` | Screens and the SVG keyboard |

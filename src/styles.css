@@ -150,3 +150,45 @@ button.update:hover, button.update:focus-visible { text-decoration: underline; t
   .now-notes { font-size: 44px; }
   .table > div { grid-template-columns: 6.5em 1fr; }
 }
+
+/* Lists of things to open (exercises, lessons) */
+.rows { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+.rows li { border-bottom: 1px solid var(--rule); }
+.row { display: block; width: 100%; padding: 13px 0 14px; }
+.row-title { display: block; font-size: 16px; line-height: 1.25; letter-spacing: -0.005em; }
+.row-meta { display: block; margin-top: 4px; font-size: 12px; }
+.row:hover .row-title { text-decoration: underline; text-underline-offset: 3px; }
+.back { margin: 28px 0 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.back::before { content: "\2190  "; }
+.back:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Exercise */
+.exercise { margin: 20px 0 0; }
+.instruction { margin: -6px 0 0; font-size: 15px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: baseline; margin: 22px 0 0; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.control { display: flex; align-items: baseline; gap: 8px; }
+.control .label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 4px; }
+.control .switch { margin-right: 4px; }
+.step { width: 24px; font-size: 18px; text-align: center; line-height: 1; }
+.step[disabled] { opacity: 0.2; cursor: default; }
+.bpm { font-size: 15px; min-width: 2.2em; text-align: center; }
+.countin { margin: 18px 0 0; font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; min-height: 56px; }
+.strip { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 6px; }
+.strip li { display: flex; flex-direction: column; align-items: center; min-width: 42px; padding: 6px 4px 4px; border-bottom: 1px solid transparent; }
+.strip li.current { border-bottom-color: var(--ink); }
+.strip .names { font-size: 15px; font-variant-numeric: tabular-nums; }
+.strip .fingers { font-size: 10px; letter-spacing: 0.08em; min-height: 13px; margin-top: 2px; }
+.verdicts { display: flex; margin-top: 4px; }
+.hint { margin: 18px 0 0; font-size: 13px; }
+
+/* Result */
+.result { margin: 32px 0 0; padding-top: 14px; border-top: 1px solid var(--ink); animation: fade-in 160ms ease-out; }
+.result-headline { margin: 8px 0 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.01em; }
+.result-next { margin: 8px 0 0; font-size: 15px; }
+.details-toggle { margin-top: 18px; }
+.details-toggle::after { content: " +"; }
+.details-toggle[aria-expanded="true"]::after { content: " \2212"; }
+.table.compact { margin-top: 12px; }
+.table.compact > div { grid-template-columns: 7.5em 1fr; padding: 8px 0; }
+
+@media (prefers-reduced-motion: reduce) { .result { animation: none; } }

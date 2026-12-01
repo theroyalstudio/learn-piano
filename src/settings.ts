@@ -8,6 +8,8 @@ export interface Settings {
   letterNames: boolean;
   sound: boolean;
   computerOctave: number;
+  /** Typical delay from hearing the click to the note arriving, measured by tapping along. */
+  latencyMs: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   letterNames: true,
   sound: true,
   computerOctave: 4,
+  latencyMs: 0,
 };
 
 const KEY = "learn-piano.settings.v1";

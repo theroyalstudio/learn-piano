@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useNow } from "./useNow";
 import type { SessionSnapshot } from "../core/session";
 import type { MidiSnapshot } from "../midi/MidiManager";
 import { noteInfo, noteName } from "../music/notes";
@@ -78,15 +78,4 @@ export function PlayView({ session, midi, onCalibrate, onCancelCalibration }: Pr
       </section>
     </>
   );
-}
-
-/** Re-renders about ten times a second while something is changing over time. */
-function useNow(active: boolean): number {
-  const [now, setNow] = useState(() => performance.now());
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => setNow(performance.now()), 100);
-    return () => clearInterval(id);
-  }, [active]);
-  return active ? now : performance.now();
 }

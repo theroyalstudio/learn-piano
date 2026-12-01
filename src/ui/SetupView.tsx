@@ -3,6 +3,7 @@ import type { SessionSnapshot } from "../core/session";
 import type { MidiSnapshot } from "../midi/MidiManager";
 import type { Services } from "../services";
 import type { Settings } from "../settings";
+import { LatencyCheck } from "./LatencyCheck";
 import { keysLabel, rangeLabel, synthRangeLabel } from "./format";
 
 interface Props {
@@ -102,6 +103,13 @@ export function SetupView({ services, session, midi, audio, prefs }: Props) {
           <span className="aside">
             {audio.piano === "ready" ? "Grand piano loaded." : audio.piano === "loading" ? `Loading grand piano, ${Math.round(audio.progress * 100)}%.` : audio.piano === "fallback" ? "Piano samples couldn't load; a simple tone plays instead." : "Starts after your first click or key press."}
           </span>
+        </dd>
+      </div>
+
+      <div>
+        <dt>Timing</dt>
+        <dd>
+          <LatencyCheck services={services} />
         </dd>
       </div>
 
