@@ -3,6 +3,7 @@ import { NoteBus } from "./core/bus";
 import { Session } from "./core/session";
 import { MidiManager } from "./midi/MidiManager";
 import type { KeyMark } from "./ui/Keyboard";
+import { ProgressStore } from "./progress/ProgressStore";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 
 /** A tiny observable value, for state shared between screens (e.g. marks on the keyboard). */
@@ -28,6 +29,7 @@ export interface Services {
   midi: MidiManager;
   audio: AudioEngine;
   settings: SettingsStore;
+  progress: ProgressStore;
 }
 
 export class SettingsStore {
@@ -66,7 +68,8 @@ export function createServices(): Services {
     if (name && name !== settings.getSnapshot().deviceName) settings.update({ deviceName: name });
   });
   const marks = new ValueStore<ReadonlyMap<number, KeyMark>>(new Map());
-  return { bus, session, midi, audio, settings, marks };
+  const progress = new ProgressStore();
+  return { bus, session, midi, audio, settings, marks, progress };
 }
 
 export function sameMarks(a: ReadonlyMap<number, unknown>, b: ReadonlyMap<number, unknown>): boolean {
