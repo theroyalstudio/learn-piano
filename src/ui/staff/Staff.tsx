@@ -206,12 +206,15 @@ function draw(VF: VF, el: HTMLElement, layout: { treble: Token[][]; bass: Token[
         new Voice({ num_beats: beatsPerBar, beat_value: 4 }).setMode(Voice.Mode.SOFT).addTickables(ns.map((n) => n.note));
       const vt = voice(tn);
       const vb = voice(bn);
+      // Eighth notes are beamed in pairs within each beat, as printed music does.
+      const beams = [...VF.Beam.generateBeams(tn.map((n) => n.note)), ...VF.Beam.generateBeams(bn.map((n) => n.note))];
       const start = Math.max(top.getNoteStartX(), bottom.getNoteStartX());
       top.setNoteStartX(start);
       bottom.setNoteStartX(start);
       new Formatter().joinVoices([vt]).joinVoices([vb]).format([vt, vb], Math.max(20, top.getNoteEndX() - start - 14));
       vt.draw(ctx, top);
       vb.draw(ctx, bottom);
+      for (const b of beams) b.setContext(ctx).draw();
       for (const { note, t } of [...tn, ...bn]) if (!t.rest && !pos.has(t.beat)) pos.set(t.beat, { x: note.getAbsoluteX(), line: li });
       x += w;
     });

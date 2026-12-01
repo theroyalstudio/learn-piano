@@ -4,6 +4,7 @@ import { dayKey } from "../../progress/derive";
 import { allProgress, skillScores } from "../../progress/learner";
 import type { Services } from "../../services";
 import { stepTitle } from "../lesson/LessonView";
+import { SONGS } from "../../curriculum/songs";
 
 /** Where you stand: days practised, lessons done, skills, recent attempts, and a backup. */
 export function ProgressView({ services }: { services: Services }) {
@@ -88,11 +89,12 @@ export function ProgressView({ services }: { services: Services }) {
         <ol className="recent">
           {recent.map((a, i) => {
             const lesson = lessonById(a.lessonId);
+            const songTitle = a.lessonId === "songs" ? SONGS.find((x) => x.id === a.step)?.title : undefined;
             const index = lesson ? lesson.steps.findIndex((_, j) => stepKey(lesson, j) === a.step) : -1;
             return (
               <li key={i}>
                 <span className="tnum">{new Date(a.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
-                <span>{lesson ? `${lesson.id} ${index >= 0 ? stepTitle(lesson.steps[index]) : lesson.title}` : a.lessonId}</span>
+                <span>{songTitle ? `Song · ${songTitle}` : lesson ? `${lesson.id} ${index >= 0 ? stepTitle(lesson.steps[index]) : lesson.title}` : a.lessonId}</span>
                 <span className="small-caps">{a.passed ? "Passed" : "Tried"}</span>
               </li>
             );

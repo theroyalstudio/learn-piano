@@ -267,3 +267,10 @@ button.update:hover, button.update:focus-visible { text-decoration: underline; t
 .text-button[disabled] { opacity: 0.3; cursor: default; }
 @media (max-width: 420px) { .skills li { grid-template-columns: 1fr 80px 40px; } .skill-bar { width: 80px; } }
 @media (max-width: 420px) { .tabs { gap: 6px 14px; } .tab { font-size: 16px; } }
+
+/* Songs */
+.lede-note { margin: 28px 0 0; font-size: 13px; max-width: 560px; }
+.song-kicker { margin-top: 20px; }
+.song-about { margin: 8px 0 0; font-size: 15px; max-width: 560px; }
+.listen { margin-top: 16px; }
+.small-note { font-size: 12px; }
