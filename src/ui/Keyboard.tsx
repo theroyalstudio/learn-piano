@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { InputSource, KeyRange } from "../core/types";
-import { noteInfo, solfege } from "../music/notes";
+import { countWhiteKeys, noteInfo, solfege } from "../music/notes";
 import { BLACK_H, WHITE_H, displayRange, layoutKeys, velocityFromY } from "./keyboardLayout";
 
 export type KeyMark = "target" | "correct" | "wrong" | "early" | "late";
@@ -18,11 +18,40 @@ interface Props {
 
 const BRACKET_Y = WHITE_H + 14;
 const HEIGHT = WHITE_H + 34;
+/** On-screen keyboard height in pixels, from 30% of the window, within these bounds. */
+const MIN_H = 160;
+const MAX_H = 280;
+/** Narrower than this and keys get hard to hit; the keyboard scrolls sideways instead. */
+const MIN_KEY_PX = 30;
 
 export function Keyboard({ marks, held, physical, physicalLabel, letterNames, onPress, onRelease }: Props) {
   const { low, high } = displayRange(physical, held.keys());
-  const { keys, width } = useMemo(() => layoutKeys(low, high), [low, high]);
   const scroller = useRef<HTMLDivElement>(null);
+
+  // Fill the width at a comfortable height: the keys stretch sideways instead of the keyboard shrinking.
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setBox({ w, h: Math.round(Math.min(MAX_H, Math.max(MIN_H, window.innerHeight * 0.26))) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  const whites = countWhiteKeys(low, high);
+  const scale = (box.h || 220) / (HEIGHT + 2);
+  const pxPerWhite = box.w ? Math.max(MIN_KEY_PX, box.w / whites) : MIN_KEY_PX;
+  const whiteUnits = pxPerWhite / scale;
+  const { keys, width } = useMemo(() => layoutKeys(low, high, whiteUnits), [low, high, whiteUnits]);
   const pointers = useRef(new Map<number, number>());
 
   const xOf = (midi: number) => keys.find((k) => k.midi === midi);
@@ -91,7 +120,7 @@ export function Keyboard({ marks, held, physical, physicalLabel, letterNames, on
       <svg
         className="keyboard"
         viewBox={`-1 -1 ${width + 2} ${HEIGHT + 2}`}
-        style={{ minWidth: `${Math.round(((high - low) / 12) * 7 * 20)}px` }}
+        style={{ width: `${Math.round(pxPerWhite * whites)}px`, height: `${box.h || 220}px` }}
         role="group"
         aria-label="Piano keyboard"
         onPointerDown={down}

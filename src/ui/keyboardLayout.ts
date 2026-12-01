@@ -16,34 +16,37 @@ export interface KeyRect {
   height: number;
 }
 
-export function layoutKeys(low: number, high: number): { keys: KeyRect[]; width: number } {
+/** `whiteW` stretches the keys sideways (in drawing units) so the keyboard can fill any width at a fixed height. */
+export function layoutKeys(low: number, high: number, whiteW = WHITE_W): { keys: KeyRect[]; width: number } {
   const keys: KeyRect[] = [];
+  const k = whiteW / WHITE_W;
   let whiteIndex = 0;
   for (let m = low; m <= high; m++) {
     if (!isBlack(m)) {
-      keys.push({ midi: m, black: false, x: whiteIndex * WHITE_W, width: WHITE_W, height: WHITE_H });
+      keys.push({ midi: m, black: false, x: whiteIndex * whiteW, width: whiteW, height: WHITE_H });
       whiteIndex++;
     } else {
-      const boundary = whiteIndex * WHITE_W;
+      const boundary = whiteIndex * whiteW;
       keys.push({
         midi: m,
         black: true,
-        x: boundary - BLACK_W / 2 + BLACK_OFFSET[pitchClass(m)],
-        width: BLACK_W,
+        x: boundary - (BLACK_W * k) / 2 + BLACK_OFFSET[pitchClass(m)] * k,
+        width: BLACK_W * k,
         height: BLACK_H,
       });
     }
   }
-  return { keys, width: whiteIndex * WHITE_W };
+  return { keys, width: whiteIndex * whiteW };
 }
 
-/** The keys to draw: at least C2–C7, widened to C boundaries to include the physical range and anything held. */
+/**
+ * The keys to draw: your keyboard's own range once it is measured (the MiniFreak's 37 keys), otherwise C3–C6,
+ * the same 37 keys. Anything held outside it (octave buttons, the computer keys) widens it to whole octaves.
+ */
 export function displayRange(physical: { low: number; high: number } | null, held: Iterable<number>): { low: number; high: number } {
-  let low = 36;
-  let high = 96;
-  const notes = [...held];
-  if (physical) notes.push(physical.low, physical.high);
-  for (const n of notes) {
+  let low = physical ? physical.low : 48;
+  let high = physical ? physical.high : 84;
+  for (const n of held) {
     if (n < low) low = n - pitchClass(n);
     if (n > high) high = n + ((12 - pitchClass(n)) % 12);
   }
