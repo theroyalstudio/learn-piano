@@ -123,11 +123,15 @@ button.update:hover, button.update:focus-visible { text-decoration: underline; t
   bottom: 0;
   background: var(--paper);
   border-top: 1px solid var(--ink);
-  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  padding: 0 0 max(8px, env(safe-area-inset-bottom));
 }
+.keys-grip { height: 14px; margin-top: -1px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
+.keys-grip span { width: 36px; height: 3px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.keys-grip:hover span, .keys-grip:focus-visible span { width: 56px; }
+.keys-grip:focus-visible { outline: none; }
 .keyboard-scroll { overflow-x: auto; scrollbar-width: none; padding: 0 max(var(--gutter), env(safe-area-inset-left)); }
 .keyboard-scroll::-webkit-scrollbar { display: none; }
-.keyboard { display: block; width: 100%; height: auto; max-height: min(140px, 17vh); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.keyboard { display: block; margin: 0 auto; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 
 .key-face { cursor: pointer; transition: fill 60ms ease-out; }
 .white .key-face { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
