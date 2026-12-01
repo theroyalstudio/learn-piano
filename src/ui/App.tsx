@@ -6,9 +6,12 @@ import { Keyboard } from "./Keyboard";
 import { PlayView } from "./PlayView";
 import { SetupView } from "./SetupView";
 import { PracticeView } from "./practice/PracticeView";
+import { CourseView } from "./lesson/CourseView";
+import { TodayView } from "./today/TodayView";
+import { ProgressView } from "./today/ProgressView";
 import { rangeLabel } from "./format";
 
-type Tab = "play" | "practice" | "setup";
+type Tab = "today" | "course" | "play" | "practice" | "progress" | "setup";
 
 export function App({ services }: { services: Services }) {
   const { bus, session, midi, audio, settings } = services;
@@ -17,7 +20,8 @@ export function App({ services }: { services: Services }) {
   const a = useSyncExternalStore(audio.subscribe, audio.getSnapshot);
   const prefs = useSyncExternalStore(settings.subscribe, settings.getSnapshot);
   const marks = useSyncExternalStore(services.marks.subscribe, services.marks.getSnapshot);
-  const [tab, setTab] = useState<Tab>("play");
+  const [tab, setTab] = useState<Tab>("today");
+  const [lessonId, setLessonId] = useState<string | null>(null);
 
   // Reconnect without a prompt when the browser already granted MIDI on an earlier visit.
   useEffect(() => {
@@ -104,13 +108,25 @@ export function App({ services }: { services: Services }) {
           </p>
         </div>
         <nav className="tabs" aria-label="Sections">
+          <button className="tab" aria-pressed={tab === "today"} onClick={() => setTab("today")}>Today</button>
+          <button className="tab" aria-pressed={tab === "course"} onClick={() => { setTab("course"); setLessonId(null); }}>Course</button>
           <button className="tab" aria-pressed={tab === "play"} onClick={() => setTab("play")}>Play</button>
           <button className="tab" aria-pressed={tab === "practice"} onClick={() => setTab("practice")}>Practice</button>
+          <button className="tab" aria-pressed={tab === "progress"} onClick={() => setTab("progress")}>Progress</button>
           <button className="tab" aria-pressed={tab === "setup"} onClick={() => setTab("setup")}>Setup</button>
         </nav>
       </header>
 
       <main className="content">
+        {tab === "today" && (
+          <TodayView
+            services={services}
+            onOpenLesson={(id, step) => { setLessonId(step !== undefined ? `${id}@${step}` : id); setTab("course"); window.scrollTo(0, 0); }}
+            onPlay={() => setTab("play")}
+          />
+        )}
+        {tab === "progress" && <ProgressView services={services} />}
+        {tab === "course" && <CourseView services={services} openId={lessonId} onOpen={(id) => { setLessonId(id); window.scrollTo(0, 0); }} />}
         {tab === "play" && (
           <PlayView session={s} midi={m} onCalibrate={() => session.startCalibration()} onCancelCalibration={() => session.cancelCalibration()} />
         )}

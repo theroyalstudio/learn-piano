@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Staff } from "../staff/Staff";
 import type { Exercise, Mode } from "../../curriculum/types";
 import { PracticeSession, type AttemptResult } from "../../engine/PracticeSession";
 import type { NoteResult, Verdict } from "../../engine/types";
@@ -31,7 +32,14 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
   useEffect(() => () => session.dispose(), [session]);
   const p = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const running = p.phase === "countin" || p.phase === "playing";
-  const now = useNow(running && p.mode === "tempo", 40);
+  const display = exercise.display ?? "names";
+  const reading = display === "read";
+  // In reading exercises the keyboard only gives the answer away after a pause or a slip.
+  const stepStart = useRef<{ step: number; at: number }>({ step: -1, at: 0 });
+  const waitStep = p.wait?.step ?? -1;
+  if (stepStart.current.step !== waitStep) stepStart.current = { step: waitStep, at: performance.now() };
+  const now = useNow((running && p.mode === "tempo") || (reading && running && p.mode === "wait"), reading && p.mode === "wait" ? 250 : 40);
+  const hintNow = !reading || p.wrongKey !== null || now - stepStart.current.at > READ_HINT_MS;
 
   const groups = useMemo(() => groupByBeat(exercise.notes.map((e, i) => ({ e, i }))), [exercise]);
   const results = p.evaluation?.results ?? null;
@@ -45,7 +53,7 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
   useEffect(() => {
     const marks = new Map<number, KeyMark>();
     if (p.phase === "playing" && p.mode === "wait" && p.wait) {
-      for (const m of p.wait.remaining) marks.set(m, "target");
+      if (hintNow) for (const m of p.wait.remaining) marks.set(m, "target");
       if (p.wrongKey !== null) marks.set(p.wrongKey, "wrong");
     } else if (running && p.mode === "tempo" && p.run && beatPos !== null) {
       const recent = (r: NoteResult) => r.played && now - r.played.on < 450;
@@ -53,15 +61,15 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
         const r = results?.[i];
         if (r && r.played && recent(r)) {
           marks.set(r.verdict === "wrong" ? r.played.midi : e.midi, r.verdict as KeyMark);
-        } else if ((!r || r.verdict === "missed") && e.beat - beatPos <= 1 && e.beat - beatPos > -0.25 && !marks.has(e.midi)) {
+        } else if (!reading && (!r || r.verdict === "missed") && e.beat - beatPos <= 1 && e.beat - beatPos > -0.25 && !marks.has(e.midi)) {
           marks.set(e.midi, "target");
         }
       });
-    } else if (p.phase === "ready" && p.mode === "wait") {
+    } else if (p.phase === "ready" && p.mode === "wait" && !reading) {
       for (const e of groups[0]?.notes ?? []) marks.set(e.e.midi, "target");
     }
     services.marks.set(marks, sameMarks);
-  }, [p, now, beatPos, running, results, exercise, groups, services.marks]);
+  }, [p, now, beatPos, running, results, exercise, groups, services.marks, hintNow, reading]);
   useEffect(() => () => services.marks.set(new Map()), [services.marks]);
 
   const currentGroup =
@@ -104,7 +112,16 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
 
       {p.mode === "tempo" && <p className="countin tnum" aria-live="assertive">{countIn !== null ? countIn : " "}</p>}
 
-      <ol className="strip" aria-label="Notes in this exercise">
+      {display !== "names" && (
+        <Staff
+          notes={exercise.notes}
+          beatsPerBar={exercise.beatsPerBar}
+          current={currentGroup >= 0 && running ? groups[currentGroup]?.beat ?? null : null}
+          marks={!reading ? undefined : groups.map((g, gi) => ({ beat: g.beat, verdicts: g.notes.map((n) => verdictFor(n.i, p.mode, results, p.wait, gi)) }))}
+        />
+      )}
+
+      {display !== "read" && <ol className="strip" aria-label="Notes in this exercise">
         {groups.map((g, gi) => (
           <li key={gi} className={gi === currentGroup ? "current" : undefined}>
             <span className="names">{g.notes.map((n) => noteName(n.e.midi)).join(" ")}</span>
@@ -112,16 +129,20 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
             <Verdicts verdicts={g.notes.map((n) => verdictFor(n.i, p.mode, results, p.wait, gi))} />
           </li>
         ))}
-      </ol>
+      </ol>}
 
       {p.mode === "wait" && p.wait?.lastMessage && p.phase === "playing" && <p className="hint" role="status">{p.wait.lastMessage}</p>}
-      {p.phase === "ready" && p.mode === "wait" && <p className="hint">Press Start, then play each marked key at your own pace.</p>}
+      {p.phase === "ready" && p.mode === "wait" && (
+        <p className="hint">{reading ? "Press Start, then read and play each note at your own pace. If you pause, the key is marked for you." : "Press Start, then play each marked key at your own pace."}</p>
+      )}
       {p.phase === "ready" && p.mode === "tempo" && <p className="hint">Press Start. After {exercise.beatsPerBar} clicks, play one note per click.</p>}
 
       {p.phase === "done" && p.result && <ResultPanel result={p.result} />}
     </section>
   );
 }
+
+const READ_HINT_MS = 4000;
 
 function verdictFor(i: number, mode: Mode, results: NoteResult[] | null, wait: { step: number } | null, group: number): Verdict | null {
   if (mode === "tempo") return results?.[i]?.verdict ?? null;
