@@ -127,7 +127,7 @@ button.update:hover, button.update:focus-visible { text-decoration: underline; t
 }
 .keyboard-scroll { overflow-x: auto; scrollbar-width: none; padding: 0 max(var(--gutter), env(safe-area-inset-left)); }
 .keyboard-scroll::-webkit-scrollbar { display: none; }
-.keyboard { display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.keyboard { display: block; width: 100%; height: auto; max-height: min(200px, 24vh); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 
 .key-face { cursor: pointer; transition: fill 60ms ease-out; }
 .white .key-face { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
