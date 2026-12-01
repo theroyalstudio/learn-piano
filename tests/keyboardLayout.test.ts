@@ -7,6 +7,7 @@ describe("keyboard layout", () => {
     expect(keys.filter((k) => !k.black)).toHaveLength(7);
     expect(keys.filter((k) => k.black)).toHaveLength(5);
     expect(width).toBe(7 * WHITE_W);
+    expect(layoutKeys(60, 71, 48).width).toBe(7 * 48);
   });
 
   it("places each black key over the gap after its white key", () => {
@@ -17,9 +18,10 @@ describe("keyboard layout", () => {
   });
 
   it("shows C2–C7 by default and widens to whole octaves when needed", () => {
-    expect(displayRange(null, [])).toEqual({ low: 36, high: 96 });
-    expect(displayRange({ low: 30, high: 66 }, [])).toEqual({ low: 24, high: 96 });
-    expect(displayRange(null, [101])).toEqual({ low: 36, high: 108 });
+    expect(displayRange(null, [])).toEqual({ low: 48, high: 84 });
+    expect(displayRange({ low: 36, high: 72 }, [])).toEqual({ low: 36, high: 72 });
+    expect(displayRange({ low: 48, high: 84 }, [91])).toEqual({ low: 48, high: 96 });
+    expect(displayRange(null, [43])).toEqual({ low: 36, high: 84 });
   });
 
   it("maps where the key is pressed to a velocity", () => {
