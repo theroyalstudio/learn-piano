@@ -10,7 +10,6 @@ import { CourseView } from "./lesson/CourseView";
 import { TodayView } from "./today/TodayView";
 import { SongsView } from "./songs/SongsView";
 import { ProgressView } from "./today/ProgressView";
-import { rangeLabel } from "./format";
 import { handleSpace } from "./spaceKey";
 
 type Tab = "today" | "course" | "songs" | "play" | "practice" | "progress" | "setup";
@@ -98,8 +97,6 @@ export function App({ services }: { services: Services }) {
     };
   }, [bus, settings]);
 
-  const deviceLabel = m.selectedName ? shortName(m.selectedName) : "MIDI";
-  const physicalLabel = s.range && m.connected ? `${deviceLabel} · ${rangeLabel(s.range)}` : null;
 
   return (
     <div className="app">
@@ -114,7 +111,6 @@ export function App({ services }: { services: Services }) {
           </p>
           <p className="status right">
             {s.pedal && <span className="pedal">Pedal</span>}
-            {s.range && m.connected && <span>{rangeLabel(s.range)}</span>}
           </p>
         </div>
         <nav className="tabs" aria-label="Sections">
@@ -151,7 +147,6 @@ export function App({ services }: { services: Services }) {
           marks={marks}
           held={s.held}
           physical={m.connected ? s.range : null}
-          physicalLabel={physicalLabel}
           letterNames={prefs.letterNames}
           onPress={press}
           onRelease={release}
