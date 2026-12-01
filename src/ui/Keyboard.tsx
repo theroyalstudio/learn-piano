@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { InputSource, KeyRange } from "../core/types";
 import { noteInfo, solfege } from "../music/notes";
 import { BLACK_H, WHITE_H, displayRange, layoutKeys, velocityFromY } from "./keyboardLayout";
@@ -16,6 +16,28 @@ interface Props {
 }
 
 const HEIGHT = WHITE_H;
+
+/** Keyboard width as a share of the window. You can drag its top edge to change it; it is remembered on this device. */
+const SIZE_KEY = "learn-piano.keyboard-size.v1";
+const DEFAULT_SIZE = 0.75;
+const MIN_SIZE = 0.3;
+
+function loadSize(): number {
+  try {
+    const v = Number(localStorage.getItem(SIZE_KEY));
+    return v >= MIN_SIZE && v <= 1 ? v : DEFAULT_SIZE;
+  } catch {
+    return DEFAULT_SIZE;
+  }
+}
+
+function saveSize(v: number) {
+  try {
+    localStorage.setItem(SIZE_KEY, String(v));
+  } catch {
+    /* not remembered in private windows */
+  }
+}
 
 export function Keyboard({ marks, held, physical, letterNames, onPress, onRelease }: Props) {
   const { low, high } = displayRange(physical, held.keys());
@@ -79,14 +101,70 @@ export function Keyboard({ marks, held, physical, letterNames, onPress, onReleas
     };
   }, [onRelease]);
 
+  // Drag the top edge up to make the keyboard bigger, down to make it smaller.
+  const [size, setSize] = useState(loadSize);
+  const drag = useRef<{ y: number; h: number; w: number } | null>(null);
+  const aspect = (width + 2) / (HEIGHT + 2);
+  const clampSize = (v: number, w: number) => {
+    // Never taller than half the window, so the music always keeps most of the screen.
+    const tallest = (window.innerHeight * 0.5 * aspect) / w;
+    return Math.min(1, tallest, Math.max(MIN_SIZE, v));
+  };
+  const gripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const w = scroller.current?.clientWidth ?? window.innerWidth;
+    drag.current = { y: e.clientY, h: (size * w) / aspect, w };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const gripMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    setSize(clampSize(((d.h - (e.clientY - d.y)) * aspect) / d.w, d.w));
+  };
+  const gripUp = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setSize((v) => {
+      saveSize(v);
+      return v;
+    });
+  };
+  const gripKey = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowUp" ? 0.05 : e.key === "ArrowDown" ? -0.05 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const v = clampSize(size + step, scroller.current?.clientWidth ?? window.innerWidth);
+    setSize(v);
+    saveSize(v);
+  };
+
   const outside = (midi: number) => physical !== null && (midi < physical.low || midi > physical.high);
 
   return (
+    <>
+    <div
+      className="keys-grip"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Keyboard size: drag up or down"
+      aria-valuenow={Math.round(size * 100)}
+      aria-valuemin={Math.round(MIN_SIZE * 100)}
+      aria-valuemax={100}
+      tabIndex={0}
+      title="Drag to resize the keyboard"
+      onPointerDown={gripDown}
+      onPointerMove={gripMove}
+      onPointerUp={gripUp}
+      onPointerCancel={gripUp}
+      onKeyDown={gripKey}
+    >
+      <span />
+    </div>
     <div className="keyboard-scroll" ref={scroller}>
       <svg
         className="keyboard"
         viewBox={`-1 -1 ${width + 2} ${HEIGHT + 2}`}
-        style={{ minWidth: `${Math.round(((high - low) / 12) * 7 * 20)}px` }}
+        style={{ width: `${size * 100}%`, minWidth: `${Math.round(((high - low) / 12) * 7 * 20)}px` }}
         role="group"
         aria-label="Piano keyboard"
         onPointerDown={down}
@@ -141,6 +219,7 @@ export function Keyboard({ marks, held, physical, letterNames, onPress, onReleas
 
       </svg>
     </div>
+    </>
   );
 }
 

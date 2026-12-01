@@ -113,7 +113,14 @@ export function Staff({ notes, beatsPerBar, current = null, marks, beats, label,
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // Re-fit when the keyboard is resized by dragging its top edge.
+    const band = document.querySelector(".keys-band");
+    const ro = band && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (band) ro?.observe(band);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro?.disconnect();
+    };
   }, [size.height]);
   const maxH = lineH ? Math.ceil(Math.min(size.height * size.scale, lineH * 2, Math.max(lineH, room))) + 2 : undefined;
   return (
