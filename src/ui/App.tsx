@@ -11,6 +11,7 @@ import { TodayView } from "./today/TodayView";
 import { SongsView } from "./songs/SongsView";
 import { ProgressView } from "./today/ProgressView";
 import { rangeLabel } from "./format";
+import { handleSpace } from "./spaceKey";
 
 type Tab = "today" | "course" | "songs" | "play" | "practice" | "progress" | "setup";
 
@@ -57,6 +58,12 @@ export function App({ services }: { services: Services }) {
   const typed = useRef(new Map<string, number>());
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
+      // Space starts or moves on, Shift+Space repeats. It never presses a focused button or scrolls the page.
+      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        if (!e.repeat) handleSpace(e.shiftKey);
+        return;
+      }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       const octave = settings.getSnapshot().computerOctave;
       if (e.code === OCTAVE_DOWN || e.code === OCTAVE_UP) {
@@ -71,6 +78,7 @@ export function App({ services }: { services: Services }) {
       bus.emit({ type: "noteon", midi: note, velocity: 80, time: e.timeStamp, source: "computer" });
     };
     const onUp = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !isTypingTarget(e.target)) e.preventDefault();
       const note = typed.current.get(e.code);
       if (note === undefined) return;
       typed.current.delete(e.code);

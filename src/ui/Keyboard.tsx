@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { InputSource, KeyRange } from "../core/types";
-import { noteInfo } from "../music/notes";
+import { noteInfo, solfege } from "../music/notes";
 import { BLACK_H, WHITE_H, displayRange, layoutKeys, velocityFromY } from "./keyboardLayout";
 
 export type KeyMark = "target" | "correct" | "wrong" | "early" | "late";
@@ -116,11 +116,16 @@ export function Keyboard({ marks, held, physical, physicalLabel, letterNames, on
             <g key={k.midi} className={`key white${on ? " on" : ""}`}>
               <rect data-midi={k.midi} x={k.x} y={0} width={k.width} height={k.height} className="key-face" />
               {outside(k.midi) && !on && <rect x={k.x + 0.5} y={BLACK_H} width={k.width - 1} height={k.height - BLACK_H - 0.5} fill="url(#hatch-white)" pointerEvents="none" />}
-              {marks?.has(k.midi) && <Mark kind={marks.get(k.midi)!} cx={k.x + k.width / 2} cy={k.height - 32} on={on} black={false} />}
+              {marks?.has(k.midi) && <Mark kind={marks.get(k.midi)!} cx={k.x + k.width / 2} cy={k.height - 44} on={on} black={false} />}
               {showLabel && (
-                <text x={k.x + k.width / 2} y={k.height - 10} className={`key-label${info.letter === "C" ? " c" : ""}`} pointerEvents="none">
-                  {info.letter === "C" ? info.name : info.letter}
-                </text>
+                <>
+                  <text x={k.x + k.width / 2} y={k.height - 21} className={`key-label${info.letter === "C" ? " c" : ""}`} pointerEvents="none">
+                    {info.letter === "C" ? info.name : info.letter}
+                  </text>
+                  <text x={k.x + k.width / 2} y={k.height - 9} className="key-solfege" pointerEvents="none">
+                    {solfege(k.midi)}
+                  </text>
+                </>
               )}
             </g>
           );

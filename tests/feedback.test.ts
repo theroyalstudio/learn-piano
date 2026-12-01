@@ -16,7 +16,7 @@ describe("feedback", () => {
   it("names the first wrong note", () => {
     const played = at(60, [0, 0, 0, 0, 0, 0]);
     played[2] = { ...played[2], midi: 62 };
-    expect(fb(notes("R", 60), played).headline).toBe("You played D4 where C4 was written.");
+    expect(fb(notes("R", 60), played).headline).toBe("You played D4 (Re) where C4 (Do) was written.");
   });
 
   it("says when the player is rushing", () => {
@@ -44,11 +44,11 @@ describe("feedback", () => {
 
 describe("describeMistake", () => {
   it("counts white keys and gives the direction", () => {
-    expect(describeMistake(64, 62)).toBe("That was E4. D4 is one white key to the left.");
-    expect(describeMistake(60, 67)).toBe("That was C4. G4 is 4 white keys to the right.");
+    expect(describeMistake(64, 62)).toBe("That was E4 (Mi). D4 (Re) is one white key to the left.");
+    expect(describeMistake(60, 67)).toBe("That was C4 (Do). G4 (Sol) is 4 white keys to the right.");
   });
   it("spots the right note in the wrong octave", () => {
-    expect(describeMistake(48, 60)).toBe("Right note, wrong octave. Play C4, one octave higher.");
+    expect(describeMistake(48, 60)).toBe("Right note, wrong octave. Play C4 (Do), one octave higher.");
   });
   it("handles black keys", () => {
     expect(describeMistake(61, 60)).toMatch(/the very next key to the left/);

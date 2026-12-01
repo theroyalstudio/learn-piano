@@ -54,6 +54,24 @@ export function noteName(midi: number): string {
   return noteInfo(midi).name;
 }
 
+const SOLFEGE = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"] as const;
+
+/** Fixed-do name, as taught in Portugal, Brazil, France, Italy and Spain: C is Do, D is Re … B is Si. */
+export function solfege(midi: number): string {
+  return SOLFEGE[pitchClass(midi)];
+}
+
+/** Both names, for text: "E4 (Mi)". */
+export function fullName(midi: number): string {
+  return `${noteName(midi)} (${solfege(midi)})`;
+}
+
+/** Both names of a white-key letter: "D · Re". */
+export function letterAndSolfege(letter: Letter): string {
+  const pc: Record<Letter, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  return `${letter} · ${SOLFEGE[pc[letter]]}`;
+}
+
 /** Parses "C4", "c#3", "Eb5", "F♯2". Returns null for anything else. */
 export function parseNote(text: string): number | null {
   const m = /^([A-Ga-g])([#♯b♭]?)(-?\d)$/.exec(text.trim());

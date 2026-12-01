@@ -13,7 +13,10 @@ export function SongsView({ services, openId, onOpen }: { services: Services; op
   const best = useMemo(() => bestBySong(attempts), [attempts]);
   const song = SONGS.find((s) => s.id === openId);
 
-  if (song) return <SongView key={song.id} song={song} services={services} onBack={() => onOpen(null)} best={best.get(song.id)} />;
+  if (song) {
+    const next = SONGS[SONGS.indexOf(song) + 1];
+    return <SongView key={song.id} song={song} services={services} onBack={() => onOpen(null)} onNext={next ? () => onOpen(next.id) : undefined} best={best.get(song.id)} />;
+  }
 
   return (
     <>
@@ -63,7 +66,7 @@ function bestLabel(b: Best): string {
   return b.bpm !== null ? `Played at ${b.bpm} bpm` : b.wait ? "Played through, own pace" : "";
 }
 
-function SongView({ song, services, onBack, best }: { song: Song; services: Services; onBack: () => void; best?: Best }) {
+function SongView({ song, services, onBack, onNext, best }: { song: Song; services: Services; onBack: () => void; onNext?: () => void; best?: Best }) {
   const [listening, setListening] = useState(false);
   const timer = useRef<number | null>(null);
   useEffect(() => () => {
@@ -96,6 +99,8 @@ function SongView({ song, services, onBack, best }: { song: Song; services: Serv
   return (
     <>
       <button className="back" onClick={onBack}>All songs</button>
+      <div className="split">
+      <div className="split-context">
       <p className="kicker song-kicker">{song.composer} · {song.hands}{best && bestLabel(best) ? ` · ${bestLabel(best)}` : ""}</p>
       <p className="song-about">{song.about}</p>
       <div className="controls listen">
@@ -104,7 +109,11 @@ function SongView({ song, services, onBack, best }: { song: Song; services: Serv
         </div>
         <div className="control"><span className="label">Tip</span><span className="small-note">Learn it in Wait for me, then use the metronome and raise the tempo a little each day.</span></div>
       </div>
-      <ExerciseRunner exercise={song} services={services} stage={2} onResult={onResult} />
+      </div>
+      <div className="split-work">
+        <ExerciseRunner exercise={song} services={services} stage={2} onResult={onResult} onNext={onNext} />
+      </div>
+      </div>
     </>
   );
 }

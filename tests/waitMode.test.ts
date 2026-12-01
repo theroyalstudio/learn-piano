@@ -9,7 +9,7 @@ describe("wait mode", () => {
     const w = new WaitRunner(seq, 0);
     expect(w.noteOn(60, 500)).toBe("advance");
     expect(w.noteOn(64, 900)).toBe("wrong");
-    expect(w.snapshot.lastMessage).toBe("That was E4. D4 is one white key to the left.");
+    expect(w.snapshot.lastMessage).toBe("That was E4 (Mi). D4 (Re) is one white key to the left.");
     expect(w.noteOn(62, 1500)).toBe("advance");
     expect(w.noteOn(64, 1800)).toBe("advance");
     expect(w.snapshot.done).toBe(true);

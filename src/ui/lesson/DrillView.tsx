@@ -3,15 +3,19 @@ import { DrillRunner, scoreDrill, type DrillScore, type DrillSpec } from "../../
 import type { Services } from "../../services";
 import type { KeyMark } from "../Keyboard";
 import { Staff } from "../staff/Staff";
+import { useSpace } from "../spaceKey";
+import { KeyHint } from "../practice/ExerciseRunner";
 
 interface Props {
   drill: DrillSpec;
   services: Services;
   onDone?: (score: DrillScore) => void;
+  /** What Space does once the drill is done. */
+  onNext?: () => void;
 }
 
 /** Asks one question at a time; the answer is a key on the keyboard or a button. */
-export function DrillView({ drill, services, onDone }: Props) {
+export function DrillView({ drill, services, onDone, onNext }: Props) {
   const [run, setRun] = useState(0);
   const [runner, setRunner] = useState<DrillRunner | null>(null);
   const [, force] = useState(0);
@@ -87,8 +91,16 @@ export function DrillView({ drill, services, onDone }: Props) {
     setRunner(new DrillRunner(drill, performance.now()));
     setRun((n) => n + 1);
     // Bring the question above the keyboard.
-    requestAnimationFrame(() => sectionRef.current?.querySelector(".controls")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    if (!window.matchMedia("(min-width: 960px)").matches)
+      requestAnimationFrame(() => sectionRef.current?.querySelector(".controls")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
+
+  const running = !!snap && !snap.done;
+  useSpace((shift) => {
+    if (shift) start();
+    else if (!runner && !score) start();
+    else if (score) (onNext ? onNext() : start());
+  });
 
   return (
     <section className="exercise drill" key={run} ref={sectionRef}>
@@ -112,6 +124,7 @@ export function DrillView({ drill, services, onDone }: Props) {
             <button className="text-button strong" onClick={start}>{score ? "Again" : "Start"}</button>
           )}
         </div>
+        {!running && <KeyHint done={!!score} next={!!onNext} />}
       </div>
 
       {prompt && (

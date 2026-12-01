@@ -8,6 +8,10 @@ import type { Services } from "../../services";
 import { ExerciseRunner } from "../practice/ExerciseRunner";
 import { DrillView } from "./DrillView";
 import { CalibrateStep, ConnectStep, RoutineStep, SelfCheck } from "./SetupSteps";
+import { useSpace } from "../spaceKey";
+
+/** Width at which lessons and songs show text and exercise side by side (matches styles.css). */
+export const SPLIT_QUERY = "(min-width: 960px)";
 
 /** **bold** in lesson text. */
 export function rich(text: string): ReactNode {
@@ -55,7 +59,8 @@ export function LessonView({ lesson, services, onBack, onNext, initialStep }: { 
   const stepRef = useRef<HTMLDivElement>(null);
   const go = (i: number) => {
     setCurrent(i);
-    requestAnimationFrame(() => stepRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    // In one column the step sits below the text, so bring it into view; side by side it is already there.
+    if (!window.matchMedia(SPLIT_QUERY).matches) requestAnimationFrame(() => stepRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
   const record = useCallback(
@@ -82,11 +87,16 @@ export function LessonView({ lesson, services, onBack, onNext, initialStep }: { 
 
   const passed = progress.steps[current]?.passed ?? false;
   const lastStepDone = progress.steps.every((s) => s.passed);
+  const next = current < lesson.steps.length - 1 ? () => go(current + 1) : onNext;
+  // Exercises and drills handle Space themselves; the other steps move on with it once done.
+  const runnerStep = step.kind === "exercise" || step.kind === "drill";
+  useSpace(() => passed && next?.(), !runnerStep);
 
   return (
     <>
       <button className="back" onClick={onBack}>Course</button>
-      <article className="lesson">
+      <div className="split">
+      <article className="lesson split-context">
         <p className="kicker">Lesson {lesson.id} · {stateLabel(progress, today)}</p>
         <h2 className="headline">{lesson.title}</h2>
         <p className="objective">{lesson.objective}</p>
@@ -102,6 +112,7 @@ export function LessonView({ lesson, services, onBack, onNext, initialStep }: { 
         )}
       </article>
 
+      <div className="split-work">
       {lesson.steps.length > 1 && (
         <nav className="steps" aria-label="Steps">
           {lesson.steps.map((s, i) => (
@@ -113,12 +124,13 @@ export function LessonView({ lesson, services, onBack, onNext, initialStep }: { 
       )}
 
       <div key={`${lesson.id}-${current}`} ref={stepRef} className="step-anchor">
-        {step.kind === "exercise" && <ExerciseRunner exercise={step.exercise} services={services} stage={lesson.stage} onResult={onExercise} />}
+        {step.kind === "exercise" && <ExerciseRunner exercise={step.exercise} services={services} stage={lesson.stage} onResult={onExercise} onNext={next} />}
         {step.kind === "drill" && (
           <DrillView
             drill={step.drill}
             services={services}
             onDone={(s) => record(current, s.passed, { rate: s.rate, right: s.right, fluent: s.fluent, rounds: s.rounds, medianMs: s.medianMs })}
+            onNext={next}
           />
         )}
         {step.kind === "connect" && <ConnectStep services={services} passed={passed} onPass={passCurrent} />}
@@ -137,6 +149,8 @@ export function LessonView({ lesson, services, onBack, onNext, initialStep }: { 
           {progress.state === "again" && <p className="hint">{lesson.gate === "twoDays" ? "This lesson counts as done once you pass it again on another day. Sleep is part of learning." : ""}</p>}
         </div>
       )}
+      </div>
+      </div>
     </>
   );
 }
