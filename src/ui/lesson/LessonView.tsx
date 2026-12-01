@@ -44,11 +44,11 @@ export function stateLabel(p: LessonProgress, today: string): string {
   }
 }
 
-export function LessonView({ lesson, services, onBack, onNext }: { lesson: Lesson; services: Services; onBack: () => void; onNext?: () => void }) {
+export function LessonView({ lesson, services, onBack, onNext, initialStep }: { lesson: Lesson; services: Services; onBack: () => void; onNext?: () => void; initialStep?: number }) {
   const attempts = useSyncExternalStore(services.progress.subscribe, services.progress.getSnapshot);
   const keys = useMemo(() => lesson.steps.map((_, i) => stepKey(lesson, i)), [lesson]);
   const progress = useMemo(() => lessonProgress(lesson, keys, attempts), [lesson, keys, attempts]);
-  const [current, setCurrent] = useState(() => progress.next);
+  const [current, setCurrent] = useState(() => (initialStep !== undefined && initialStep < lesson.steps.length ? initialStep : progress.next));
   const today = dayKey(Date.now());
   // The explanation is open the first time; afterwards the steps come first and the text is one click away.
   const [showText, setShowText] = useState(() => progress.state === "new");

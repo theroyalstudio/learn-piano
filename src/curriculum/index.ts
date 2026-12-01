@@ -1,8 +1,9 @@
 import { STAGE_0 } from "./stage0";
 import { STAGE_1 } from "./stage1";
+import { STAGE_2 } from "./stage2";
 import type { Lesson, Stage } from "./types";
 
-export const STAGES: Stage[] = [STAGE_0, STAGE_1];
+export const STAGES: Stage[] = [STAGE_0, STAGE_1, STAGE_2];
 
 export const LESSONS: Lesson[] = STAGES.flatMap((s) => s.lessons);
 

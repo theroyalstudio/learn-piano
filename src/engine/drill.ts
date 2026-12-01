@@ -17,6 +17,10 @@ export interface DrillPrompt {
   show: number[];
   /** Notes to play to the learner when the prompt appears (ear training). */
   play?: number[][];
+  /** Show this note on a staff instead of (or with) the text: reading drills. */
+  staff?: number;
+  /** Answer by playing these notes in order (copying a phrase by ear). A wrong note starts the phrase again. */
+  sequence?: number[];
 }
 
 export interface DrillSpec {
@@ -47,6 +51,8 @@ export interface DrillSnapshot {
   /** Feedback for the last answer, shown briefly. */
   last: { right: boolean; text: string } | null;
   done: boolean;
+  /** For sequence prompts: how many notes are right so far. */
+  progress: number;
 }
 
 export function mulberry32(seed: number): () => number {
@@ -66,11 +72,13 @@ export class DrillRunner {
   private rand: () => number;
   /** A wrong answer is recorded once; the prompt stays until it is answered right. */
   private missed = false;
+  /** Notes of a sequence played right so far. */
+  private seqPos = 0;
 
   constructor(private spec: DrillSpec, now: number, seed = Date.now()) {
     this.rand = mulberry32(seed);
     this.shownAt = now;
-    this.snap = { index: 0, rounds: spec.rounds, prompt: spec.prompt(0, this.rand), answers: [], last: null, done: false };
+    this.snap = { index: 0, rounds: spec.rounds, prompt: spec.prompt(0, this.rand), answers: [], last: null, done: false, progress: 0 };
   }
 
   get snapshot() {
@@ -80,7 +88,20 @@ export class DrillRunner {
   /** A key was played. Returns whether it was right, or null if this prompt wants a button. */
   key(midi: number, now: number): boolean | null {
     const p = this.snap.prompt;
-    if (!p || this.snap.done || !p.accept) return null;
+    if (!p || this.snap.done) return null;
+    if (p.sequence) {
+      if (midi === p.sequence[this.seqPos]) {
+        this.seqPos++;
+        this.snap = { ...this.snap, progress: this.seqPos, last: null };
+        if (this.seqPos < p.sequence.length) return null;
+        this.seqPos = 0;
+        return this.answer(true, now);
+      }
+      this.seqPos = 0;
+      this.snap = { ...this.snap, progress: 0 };
+      return this.answer(false, now);
+    }
+    if (!p.accept) return null;
     return this.answer(p.accept(midi), now);
   }
 
@@ -113,6 +134,7 @@ export class DrillRunner {
       done,
       prompt: done ? null : this.spec.prompt(index, this.rand),
       last: { right: true, text: "Yes." },
+      progress: 0,
     };
     return true;
   }

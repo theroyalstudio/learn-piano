@@ -13,6 +13,10 @@ export interface PassCriteria {
   meanOffsetMs?: number;
   /** Lowest tempo that counts. */
   minBpm?: number;
+  /** Each right note must be held for at least this share of its written length (0.8 = 80%), allowing one slip. */
+  minHold?: number;
+  /** No notes may be played where the music has rests or silence. */
+  noExtra?: boolean;
 }
 
 export interface Exercise {
@@ -27,6 +31,11 @@ export interface Exercise {
   /** Skills this exercise trains, used by the learner model. */
   skills: string[];
   pass: PassCriteria;
+  /**
+   * How the music is shown. "names": letter names in a strip (Stage 1). "staff": notes on a grand staff with names
+   * under them. "read": staff only, no names, and keys on the keyboard are marked only if you hesitate or slip.
+   */
+  display?: "names" | "staff" | "read";
 }
 
 /** One interactive part of a lesson. */

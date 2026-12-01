@@ -154,7 +154,7 @@ export class PracticeSession {
         at: Date.now(),
         evaluation,
         wait: null,
-        feedback: feedbackFor(evaluation, { innerMs: this.windows.innerMs }),
+        feedback: lengthFeedback(evaluation, this.exercise.pass, feedbackFor(evaluation, { innerMs: this.windows.innerMs })),
         passed: meetsCriteria(evaluation, this.snap.bpm, this.exercise.pass),
         played: this.played,
       };
@@ -193,5 +193,24 @@ export function meetsCriteria(ev: Evaluation, bpm: number, pass: PassCriteria): 
     if (!(s.spreadMs === null && s.notes <= 1)) return false;
   }
   if (pass.meanOffsetMs !== undefined && s.meanOffsetMs !== null && Math.abs(s.meanOffsetMs) > pass.meanOffsetMs) return false;
+  if (pass.noExtra && s.extra > 0) return false;
+  if (pass.minHold !== undefined && shortHolds(ev, pass.minHold) > 1) return false;
   return true;
+}
+
+/** Right notes let go before `minHold` of their written length. */
+export function shortHolds(ev: Evaluation, minHold: number): number {
+  return ev.results.filter((r) => r.durationRatio !== null && r.durationRatio < minHold).length;
+}
+
+/** When the notes and timing were fine but a length or rest rule failed, say that instead. */
+function lengthFeedback(ev: Evaluation, pass: PassCriteria, general: Feedback): Feedback {
+  const s = ev.summary;
+  const notesFine = s.wrong === 0 && s.missed === 0;
+  if (!notesFine) return general;
+  if (pass.noExtra && s.extra > 0)
+    return { headline: s.extra === 1 ? "One note was played during a rest." : `${s.extra} notes were played during rests.`, next: "A rest is part of the music: count it, and keep your hands still." };
+  if (pass.minHold !== undefined && shortHolds(ev, pass.minHold) > 1)
+    return { headline: "The notes were right, but some were let go too early.", next: "Hold each note until the next one is due: a half note lasts two clicks, a whole note four." };
+  return general;
 }

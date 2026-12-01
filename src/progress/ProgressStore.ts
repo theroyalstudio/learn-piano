@@ -55,6 +55,16 @@ export class ProgressStore {
     return { app: "learn-piano", version: 1, exportedAt: new Date().toISOString(), attempts: this.attempts.map(({ id: _id, ...a }) => a) };
   }
 
+  /** Adds attempts from a backup file, skipping any already here. Returns how many were added. */
+  import(data: unknown): number {
+    const list = (data as { app?: string; attempts?: unknown })?.app === "learn-piano" ? (data as { attempts: unknown }).attempts : null;
+    if (!Array.isArray(list)) throw new Error("This isn't a Learn Piano backup file.");
+    const seen = new Set(this.attempts.map((a) => `${a.step}|${a.at}`));
+    const fresh = list.filter(isAttempt).filter((a) => !seen.has(`${a.step}|${a.at}`));
+    for (const a of fresh) this.record(a);
+    return fresh.length;
+  }
+
   private emit() {
     for (const l of this.listeners) l();
   }
@@ -77,6 +87,11 @@ export class ProgressStore {
       }
     });
   }
+}
+
+function isAttempt(a: unknown): a is Attempt {
+  const x = a as Attempt;
+  return !!x && typeof x.step === "string" && typeof x.lessonId === "string" && typeof x.at === "number" && typeof x.passed === "boolean" && typeof x.kind === "string";
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {

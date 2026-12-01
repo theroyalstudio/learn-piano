@@ -1,30 +1,37 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { LESSONS, STAGES, lessonById, stepKey } from "../../curriculum";
-import { dayKey, lessonProgress, type LessonProgress } from "../../progress/derive";
+import { LESSONS, STAGES, lessonById } from "../../curriculum";
+import { dayKey, type LessonProgress } from "../../progress/derive";
+import { allProgress, suggestLesson } from "../../progress/learner";
 import type { Services } from "../../services";
 import { LessonView, stateLabel } from "./LessonView";
 
 /** The course: stages and their lessons, each with where you stand. Opening a lesson is never blocked. */
 export function CourseView({ services, openId, onOpen }: { services: Services; openId: string | null; onOpen: (id: string | null) => void }) {
   const attempts = useSyncExternalStore(services.progress.subscribe, services.progress.getSnapshot);
-  const progress = useMemo(() => {
-    const map = new Map<string, LessonProgress>();
-    for (const l of LESSONS) map.set(l.id, lessonProgress(l, l.steps.map((_, i) => stepKey(l, i)), attempts));
-    return map;
-  }, [attempts]);
+  const progress = useMemo(() => allProgress(attempts), [attempts]);
   const today = dayKey(Date.now());
 
-  const lesson = openId ? lessonById(openId) : undefined;
+  // "1.2" opens a lesson; "1.2@1" opens it at its second step.
+  const [id, at] = (openId ?? "").split("@");
+  const lesson = id ? lessonById(id) : undefined;
   if (lesson) {
     const idx = LESSONS.indexOf(lesson);
     const next = LESSONS[idx + 1];
-    return <LessonView key={lesson.id} lesson={lesson} services={services} onBack={() => onOpen(null)} onNext={next ? () => onOpen(next.id) : undefined} />;
+    return (
+      <LessonView
+        key={openId}
+        lesson={lesson}
+        services={services}
+        initialStep={at !== undefined ? Number(at) : undefined}
+        onBack={() => onOpen(null)}
+        onNext={next ? () => onOpen(next.id) : undefined}
+      />
+    );
   }
 
-  // Suggest the first lesson that isn't done and whose prerequisites are; a lesson waiting for its second day comes first.
   const ready = (id: string) => lessonById(id)!.prerequisites.every((p) => progress.get(p)?.state === "done" || progress.get(p)?.state === "again");
-  const due = LESSONS.find((l) => progress.get(l.id)!.state === "again" && progress.get(l.id)!.firstPassDay! < today);
-  const suggested = due ?? LESSONS.find((l) => progress.get(l.id)!.state !== "done" && progress.get(l.id)!.state !== "again" && ready(l.id));
+  const suggested = suggestLesson(progress, today);
+  const due = suggested && progress.get(suggested.id)!.state === "again";
 
   return (
     <>
@@ -59,7 +66,7 @@ export function CourseView({ services, openId, onOpen }: { services: Services; o
           </ul>
         </section>
       ))}
-      <p className="hint stage-foot">Stage 2, reading music on the staff, comes next.</p>
+      <p className="hint stage-foot">Stage 3, new hand positions and sharps and flats, comes next.</p>
     </>
   );
 }

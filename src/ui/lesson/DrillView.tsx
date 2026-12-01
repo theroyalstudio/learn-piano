@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DrillRunner, scoreDrill, type DrillScore, type DrillSpec } from "../../engine/drill";
 import type { Services } from "../../services";
 import type { KeyMark } from "../Keyboard";
+import { Staff } from "../staff/Staff";
 
 interface Props {
   drill: DrillSpec;
@@ -30,7 +31,10 @@ export function DrillView({ drill, services, onDone }: Props) {
   };
 
   const after = (r: DrillRunner, right: boolean | null) => {
-    if (right === null) return;
+    if (right === null) {
+      force((n) => n + 1);
+      return;
+    }
     setWrongShown(right ? [] : (r.snapshot.prompt?.show ?? []));
     force((n) => n + 1);
     if (r.snapshot.done) finish(r);
@@ -41,7 +45,10 @@ export function DrillView({ drill, services, onDone }: Props) {
     if (!runner) return;
     return services.bus.subscribe((e) => {
       if (e.type !== "noteon") return;
-      after(runner, runner.key(e.midi, performance.now()));
+      const seq = runner.snapshot.prompt?.sequence;
+      const right = runner.key(e.midi, performance.now());
+      after(runner, right);
+      if (right === false && seq) window.setTimeout(() => hearRef.current(), 600);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runner, services.bus]);
@@ -59,6 +66,8 @@ export function DrillView({ drill, services, onDone }: Props) {
     },
     [runner, services],
   );
+  const hearRef = useRef(hear);
+  hearRef.current = hear;
   useEffect(() => {
     if (prompt?.play) hear();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,7 +116,19 @@ export function DrillView({ drill, services, onDone }: Props) {
 
       {prompt && (
         <div className="prompt" aria-live="assertive">
-          <p className="prompt-text">{prompt.text}</p>
+          {prompt.staff !== undefined ? (
+            <Staff notes={[{ midi: prompt.staff, beat: 0, beats: 4, hand: prompt.staff >= 60 ? "R" : "L" }]} beatsPerBar={4} label="Note to play" timeSignature={false} />
+          ) : (
+            <p className="prompt-text">{prompt.text}</p>
+          )}
+          {prompt.sequence && (
+            <p className="sequence" aria-label={`${snap!.progress} of ${prompt.sequence.length} notes`}>
+              {prompt.sequence.map((_, i) => (
+                <span key={i} className={i < snap!.progress ? "on" : undefined} />
+              ))}
+              <button className="text-button" onClick={hear}>Hear again</button>
+            </p>
+          )}
           {prompt.detail && <p className="prompt-detail">{prompt.detail}</p>}
           {prompt.choices && (
             <div className="answers">
@@ -131,7 +152,7 @@ export function DrillView({ drill, services, onDone }: Props) {
       )}
       {snap?.last && !snap.done && (
         <p className="hint" role="status">
-          {snap.last.right ? "Yes." : prompt?.show.length ? "Not that one. The marked keys are right." : prompt?.play ? "Not that one. Listen again." : snap.last.text}
+          {snap.last.right ? "Yes." : prompt?.show.length ? "Not that one. The marked keys are right." : prompt?.sequence ? "Not quite. Listen again and start from the first note." : prompt?.play ? "Not that one. Listen again." : snap.last.text}
         </p>
       )}
       {!runner && !score && <p className="hint">Press Start. Answer each one as soon as you know it.</p>}
