@@ -1,6 +1,6 @@
 import type { DrillSpec } from "../engine/drill";
 import type { ExpectedNote } from "../engine/types";
-import { noteName } from "../music/notes";
+import { fullName } from "../music/notes";
 import { melody } from "./notation";
 import type { Exercise, Stage } from "./types";
 
@@ -49,7 +49,7 @@ const copyPhrase: DrillSpec = {
       d = Math.max(0, Math.min(4, d));
       seq.push(C_POSITION[d]);
     }
-    return { text: `Starts on ${noteName(seq[0])}`, sequence: seq, play: seq.map((m) => [m]), show: [] };
+    return { text: `Starts on ${fullName(seq[0])}`, sequence: seq, play: seq.map((m) => [m]), show: [] };
   },
 };
 
@@ -66,7 +66,7 @@ export const STAGE_2: Stage = {
       why: "A fixed hand position means you never have to look for a note: each finger owns a key. Most first pieces live here.",
       prerequisites: ["1.5"],
       explanation: [
-        "**Right hand:** thumb on Middle C (C4), then fingers 2, 3, 4 and 5 on D, E, F and G.",
+        "**Right hand:** thumb on Middle C (C4, Do), then fingers 2, 3, 4 and 5 on D, E, F and G (Re, Mi, Fa, Sol).",
         "**Left hand:** little finger on C3, then fingers 4, 3, 2 and 1 on D, E, F and G. The left thumb ends up on G3.",
         "From here on the music is also shown on the **staff**, the five lines printed music is written on. Just watch it for now; reading starts in lesson 2.4.",
       ],
@@ -192,13 +192,13 @@ export const STAGE_2: Stage = {
       id: "2.4",
       stage: 2,
       title: "The staff: three landmark notes",
-      objective: "See Middle C, treble G or bass F on the staff, and play it within two seconds.",
+      objective: "See Middle C (Do), treble G (Sol) or bass F (Fa) on the staff, and play it within two seconds.",
       why: "Reading note by note from the bottom line is slow. Readers jump to a landmark they know, then count a step or two from it.",
       prerequisites: ["1.4"],
       explanation: [
         "Piano music uses two staffs joined by a brace: the **treble staff** on top for the right hand, the **bass staff** below for the left.",
-        "**Middle C** sits on its own short line (a ledger line) between the two staffs.",
-        "The treble clef curls around the second line from the bottom: that line is **G above Middle C** (G4). The bass clef's two dots surround the fourth line: that line is **F below Middle C** (F3).",
+        "**Middle C (Do)** sits on its own short line (a ledger line) between the two staffs.",
+        "The treble clef curls around the second line from the bottom: that line is **G above Middle C** (G4, Sol). The bass clef's two dots surround the fourth line: that line is **F below Middle C** (F3, Fa).",
       ],
       practical: "Draw the grand staff on paper and put the three landmarks on it. Say each name as you draw it.",
       steps: [{ kind: "drill", drill: landmarks }],

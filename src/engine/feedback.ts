@@ -1,4 +1,4 @@
-import { isBlack, noteName, pitchClass } from "../music/notes";
+import { fullName, isBlack, pitchClass } from "../music/notes";
 import type { Evaluation } from "./types";
 
 export interface Feedback {
@@ -32,7 +32,7 @@ export function feedbackFor(ev: Evaluation, opts: { innerMs: number }): Feedback
     const first = wrong[0];
     const more = wrong.length > 1 ? ` and ${wrong.length - 1} more` : "";
     return {
-      headline: `You played ${noteName(first.played!.midi)} where ${noteName(first.expected.midi)} was written${more}.`,
+      headline: `You played ${fullName(first.played!.midi)} where ${fullName(first.expected.midi)} was written${more}.`,
       next: wrong.length === 1 ? "Everything else was right. Play it once more and watch that spot." : "Slow down a little and look one note ahead.",
     };
   }
@@ -83,7 +83,7 @@ export function describeMistake(played: number, expected: number): string {
   if (pitchClass(played) === pitchClass(expected)) {
     const octaves = Math.round((expected - played) / 12);
     const dir = octaves > 0 ? "higher" : "lower";
-    return `Right note, wrong octave. Play ${noteName(expected)}, ${Math.abs(octaves) === 1 ? "one octave" : `${Math.abs(octaves)} octaves`} ${dir}.`;
+    return `Right note, wrong octave. Play ${fullName(expected)}, ${Math.abs(octaves) === 1 ? "one octave" : `${Math.abs(octaves)} octaves`} ${dir}.`;
   }
   const dir = expected > played ? "right" : "left";
   if (!isBlack(played) && !isBlack(expected)) {
@@ -91,8 +91,8 @@ export function describeMistake(played: number, expected: number): string {
     const [lo, hi] = played < expected ? [played, expected] : [expected, played];
     for (let m = lo + 1; m <= hi; m++) if (!isBlack(m)) steps++;
     const count = steps === 1 ? "one white key" : `${steps} white keys`;
-    return `That was ${noteName(played)}. ${noteName(expected)} is ${count} to the ${dir}.`;
+    return `That was ${fullName(played)}. ${fullName(expected)} is ${count} to the ${dir}.`;
   }
   const semis = Math.abs(expected - played);
-  return `That was ${noteName(played)}. ${noteName(expected)} is ${semis === 1 ? "the very next key" : `${semis} keys`} to the ${dir}, counting black keys.`;
+  return `That was ${fullName(played)}. ${fullName(expected)} is ${semis === 1 ? "the very next key" : `${semis} keys`} to the ${dir}, counting black keys.`;
 }

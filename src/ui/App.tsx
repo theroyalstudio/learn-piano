@@ -8,10 +8,12 @@ import { SetupView } from "./SetupView";
 import { PracticeView } from "./practice/PracticeView";
 import { CourseView } from "./lesson/CourseView";
 import { TodayView } from "./today/TodayView";
+import { SongsView } from "./songs/SongsView";
 import { ProgressView } from "./today/ProgressView";
 import { rangeLabel } from "./format";
+import { handleSpace } from "./spaceKey";
 
-type Tab = "today" | "course" | "play" | "practice" | "progress" | "setup";
+type Tab = "today" | "course" | "songs" | "play" | "practice" | "progress" | "setup";
 
 export function App({ services }: { services: Services }) {
   const { bus, session, midi, audio, settings } = services;
@@ -22,6 +24,7 @@ export function App({ services }: { services: Services }) {
   const marks = useSyncExternalStore(services.marks.subscribe, services.marks.getSnapshot);
   const [tab, setTab] = useState<Tab>("today");
   const [lessonId, setLessonId] = useState<string | null>(null);
+  const [songId, setSongId] = useState<string | null>(null);
 
   // Reconnect without a prompt when the browser already granted MIDI on an earlier visit.
   useEffect(() => {
@@ -55,6 +58,12 @@ export function App({ services }: { services: Services }) {
   const typed = useRef(new Map<string, number>());
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
+      // Space starts or moves on, Shift+Space repeats. It never presses a focused button or scrolls the page.
+      if (e.code === "Space" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        if (!e.repeat) handleSpace(e.shiftKey);
+        return;
+      }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       const octave = settings.getSnapshot().computerOctave;
       if (e.code === OCTAVE_DOWN || e.code === OCTAVE_UP) {
@@ -69,6 +78,7 @@ export function App({ services }: { services: Services }) {
       bus.emit({ type: "noteon", midi: note, velocity: 80, time: e.timeStamp, source: "computer" });
     };
     const onUp = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !isTypingTarget(e.target)) e.preventDefault();
       const note = typed.current.get(e.code);
       if (note === undefined) return;
       typed.current.delete(e.code);
@@ -110,6 +120,7 @@ export function App({ services }: { services: Services }) {
         <nav className="tabs" aria-label="Sections">
           <button className="tab" aria-pressed={tab === "today"} onClick={() => setTab("today")}>Today</button>
           <button className="tab" aria-pressed={tab === "course"} onClick={() => { setTab("course"); setLessonId(null); }}>Course</button>
+          <button className="tab" aria-pressed={tab === "songs"} onClick={() => { setTab("songs"); setSongId(null); }}>Songs</button>
           <button className="tab" aria-pressed={tab === "play"} onClick={() => setTab("play")}>Play</button>
           <button className="tab" aria-pressed={tab === "practice"} onClick={() => setTab("practice")}>Practice</button>
           <button className="tab" aria-pressed={tab === "progress"} onClick={() => setTab("progress")}>Progress</button>
@@ -122,9 +133,10 @@ export function App({ services }: { services: Services }) {
           <TodayView
             services={services}
             onOpenLesson={(id, step) => { setLessonId(step !== undefined ? `${id}@${step}` : id); setTab("course"); window.scrollTo(0, 0); }}
-            onPlay={() => setTab("play")}
+            onPlay={() => { setTab("songs"); setSongId(null); window.scrollTo(0, 0); }}
           />
         )}
+        {tab === "songs" && <SongsView services={services} openId={songId} onOpen={(id) => { setSongId(id); window.scrollTo(0, 0); }} />}
         {tab === "progress" && <ProgressView services={services} />}
         {tab === "course" && <CourseView services={services} openId={lessonId} onOpen={(id) => { setLessonId(id); window.scrollTo(0, 0); }} />}
         {tab === "play" && (

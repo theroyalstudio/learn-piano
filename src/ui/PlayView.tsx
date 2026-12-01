@@ -1,7 +1,7 @@
 import { useNow } from "./useNow";
 import type { SessionSnapshot } from "../core/session";
 import type { MidiSnapshot } from "../midi/MidiManager";
-import { noteInfo, noteName } from "../music/notes";
+import { noteInfo, noteName, solfege } from "../music/notes";
 import { rangeLabel, seconds } from "./format";
 
 interface Props {
@@ -48,6 +48,7 @@ export function PlayView({ session, midi, onCalibrate, onCancelCalibration }: Pr
       <section className="now" aria-label="Now playing">
         <p className="kicker">{held.size > 0 ? "Playing" : latest ? "Last note" : "Play a note"}</p>
         <p className="now-notes">{heldNames.length ? heldNames.join("  ") : latest ? noteName(latest.midi) : ""}</p>
+        <p className="now-solfege">{held.size ? [...held.keys()].sort((x, y) => x - y).map(solfege).join("  ") : latest ? solfege(latest.midi) : ""}</p>
         {latest && (
           <p className="now-meta">
             Octave {noteInfo(latest.midi).octave} · Velocity {latest.velocity} ·{" "}
@@ -67,7 +68,7 @@ export function PlayView({ session, midi, onCalibrate, onCancelCalibration }: Pr
             {log.map((n) => (
               <li key={n.key} className="log-row">
                 <span className="tnum">{seconds(n.on - (start ?? n.on))}</span>
-                <span>{noteName(n.midi)}</span>
+                <span>{noteName(n.midi)} <span className="log-solfege">{solfege(n.midi)}</span></span>
                 <span className="num tnum">{n.velocity}</span>
                 <span className="num tnum">{n.off === null ? "…" : seconds(n.off - n.on)}</span>
                 <span className="num small-caps">{SOURCE[n.source]}</span>

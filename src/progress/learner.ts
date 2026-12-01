@@ -190,8 +190,8 @@ export function todayPlan(attempts: readonly Attempt[], now = Date.now()): PlanI
   items.push({
     kind: "play",
     minutes: Math.max(3, 20 - items.reduce((a, i) => a + i.minutes, 0)),
-    title: "Play for fun",
-    detail: progress.get("2.8")?.state !== "new" ? "Ode to Joy or Au clair de la lune, or anything you like on the Play tab." : "Anything you like on the Play tab: try finding a tune you know.",
+    title: "Play a song",
+    detail: progress.get("2.1")?.state !== "new" ? "Pick one from Songs: learn it slowly, or play one you already know." : "Pick a Level 1 tune from Songs. Listen first, then play at your own pace.",
     doneToday: false,
   });
   return items;

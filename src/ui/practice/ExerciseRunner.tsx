@@ -3,20 +3,23 @@ import { Staff } from "../staff/Staff";
 import type { Exercise, Mode } from "../../curriculum/types";
 import { PracticeSession, type AttemptResult } from "../../engine/PracticeSession";
 import type { NoteResult, Verdict } from "../../engine/types";
-import { noteName } from "../../music/notes";
+import { noteName, solfege } from "../../music/notes";
 import { sameMarks, type Services } from "../../services";
 import type { KeyMark } from "../Keyboard";
 import { useNow } from "../useNow";
+import { useSpace } from "../spaceKey";
 
 interface Props {
   exercise: Exercise;
   services: Services;
   stage: number;
   onResult?: (r: AttemptResult) => void;
+  /** What Space does once this exercise is done: go to the next step, lesson or song. */
+  onNext?: () => void;
 }
 
 /** Plays one exercise: mode and tempo controls, count-in, live marks on the keyboard, the result in words. */
-export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
+export function ExerciseRunner({ exercise, services, stage, onResult, onNext }: Props) {
   const session = useMemo(
     () =>
       new PracticeSession(exercise, {
@@ -40,6 +43,16 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
   if (stepStart.current.step !== waitStep) stepStart.current = { step: waitStep, at: performance.now() };
   const now = useNow((running && p.mode === "tempo") || (reading && running && p.mode === "wait"), reading && p.mode === "wait" ? 250 : 40);
   const hintNow = !reading || p.wrongKey !== null || now - stepStart.current.at > READ_HINT_MS;
+
+  useSpace((shift) => {
+    const phase = session.getSnapshot().phase;
+    const busy = phase === "countin" || phase === "playing";
+    if (shift) {
+      if (busy) session.stop();
+      void session.start();
+    } else if (phase === "ready") void session.start();
+    else if (phase === "done") (onNext ? onNext() : void session.start());
+  });
 
   const groups = useMemo(() => groupByBeat(exercise.notes.map((e, i) => ({ e, i }))), [exercise]);
   const results = p.evaluation?.results ?? null;
@@ -108,6 +121,7 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
             <button className="text-button strong" onClick={() => void session.start()}>{p.phase === "done" ? "Again" : "Start"}</button>
           )}
         </div>
+        <KeyHint done={p.phase === "done"} next={!!onNext} />
       </div>
 
       {p.mode === "tempo" && <p className="countin tnum" aria-live="assertive">{countIn !== null ? countIn : " "}</p>}
@@ -117,14 +131,20 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
           notes={exercise.notes}
           beatsPerBar={exercise.beatsPerBar}
           current={currentGroup >= 0 && running ? groups[currentGroup]?.beat ?? null : null}
-          marks={!reading ? undefined : groups.map((g, gi) => ({ beat: g.beat, verdicts: g.notes.map((n) => verdictFor(n.i, p.mode, results, p.wait, gi)) }))}
+          marks={groups.map((g, gi) => ({
+            beat: g.beat,
+            verdicts: g.notes.map((n) => verdictFor(n.i, p.mode, results, p.wait, gi)),
+            // Reading exercises hide the names; otherwise they sit under the notes, letter and solfège.
+            names: reading ? undefined : [g.notes.map((n) => noteName(n.e.midi)).join(" "), g.notes.map((n) => solfege(n.e.midi)).join(" ")],
+          }))}
         />
       )}
 
-      {display !== "read" && <ol className="strip" aria-label="Notes in this exercise">
+      {display === "names" && <ol className="strip" aria-label="Notes in this exercise">
         {groups.map((g, gi) => (
           <li key={gi} className={gi === currentGroup ? "current" : undefined}>
             <span className="names">{g.notes.map((n) => noteName(n.e.midi)).join(" ")}</span>
+            <span className="solfege">{g.notes.map((n) => solfege(n.e.midi)).join(" ")}</span>
             <span className="fingers">{g.notes.map((n) => n.e.finger ?? "").join(" ")}</span>
             <Verdicts verdicts={g.notes.map((n) => verdictFor(n.i, p.mode, results, p.wait, gi))} />
           </li>
@@ -143,6 +163,15 @@ export function ExerciseRunner({ exercise, services, stage, onResult }: Props) {
 }
 
 const READ_HINT_MS = 4000;
+
+/** Reminds what Space and Shift+Space do; hidden on touch screens, where there is no space bar. */
+export function KeyHint({ done, next }: { done: boolean; next: boolean }) {
+  return (
+    <div className="control key-hint" aria-hidden="true">
+      <kbd>Space</kbd> {done ? (next ? "next" : "again") : "start"} · <kbd>Shift</kbd>+<kbd>Space</kbd> repeat
+    </div>
+  );
+}
 
 function verdictFor(i: number, mode: Mode, results: NoteResult[] | null, wait: { step: number } | null, group: number): Verdict | null {
   if (mode === "tempo") return results?.[i]?.verdict ?? null;

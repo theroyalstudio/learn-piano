@@ -1,5 +1,5 @@
 import type { DrillSpec } from "../engine/drill";
-import { noteName, pitchClass } from "../music/notes";
+import { fullName, letterAndSolfege, pitchClass, type Letter } from "../music/notes";
 import { melody } from "./notation";
 import type { Stage } from "./types";
 
@@ -24,7 +24,7 @@ function letterDrill(id: string, title: string, letters: string[], rounds: numbe
       if (letter === previous && letters.length > 1) letter = pick(letters.filter((l) => l !== previous), rand);
       previous = letter;
       const pc = LETTER_PC[letter];
-      return { text: letter, accept: (m) => pitchClass(m) === pc, show: allOf(pc) };
+      return { text: letterAndSolfege(letter as Letter), accept: (m) => pitchClass(m) === pc, show: allOf(pc) };
     },
   };
 }
@@ -59,7 +59,7 @@ const octaveDrill: DrillSpec = {
   skills: ["geography.octaves"],
   prompt: (_i, rand) => {
     const midi = pick([48, 55, 60, 67, 72], rand);
-    return { text: noteName(midi), accept: (m) => m === midi, show: [midi] };
+    return { text: fullName(midi), accept: (m) => m === midi, show: [midi] };
   },
 };
 
@@ -138,13 +138,14 @@ export const STAGE_1: Stage = {
     {
       id: "1.2",
       stage: 1,
-      title: "C, D and E",
+      title: "C, D and E (Do, Re, Mi)",
       objective: "Find every C, D and E in under three seconds.",
       why: "C is the home key of the keyboard and of your first pieces. D and E complete the group around it.",
       prerequisites: ["1.1"],
       explanation: [
         "The white keys are named with the first seven letters: **A B C D E F G**, then they start again.",
-        "**C** is the white key just left of each group of two black keys. **D** sits between the two black keys. **E** is just right of them.",
+        "The same notes also have syllable names, used in Portugal, Brazil and much of Europe: **C = Do, D = Re, E = Mi, F = Fa, G = Sol, A = La, B = Si**. The app shows both.",
+        "**C (Do)** is the white key just left of each group of two black keys. **D (Re)** sits between the two black keys. **E (Mi)** is just right of them.",
         "Say the names out loud as you play: it ties the sound, the place and the name together.",
       ],
       practical: "Play every C on the keyboard, saying \"C\" each time. Then every D, then every E.",
@@ -154,15 +155,15 @@ export const STAGE_1: Stage = {
     {
       id: "1.3",
       stage: 1,
-      title: "F, G, A and B",
+      title: "F, G, A and B (Fa, Sol, La, Si)",
       objective: "Find any of the seven white notes in under two and a half seconds.",
       why: "With all seven letters you can find every white key, and every note you will ever read lands on one of them or a black key beside it.",
       prerequisites: ["1.2"],
       explanation: [
-        "**F** is the white key just left of each group of three black keys. **G** and **A** sit inside the group of three. **B** is just right of it, next to the following C.",
+        "**F (Fa)** is the white key just left of each group of three black keys. **G (Sol)** and **A (La)** sit inside the group of three. **B (Si)** is just right of it, next to the following C (Do).",
         "Two landmarks are enough: C on the left of the two, F on the left of the three. Count up from them.",
       ],
-      practical: "Play C D E F G A B C slowly from Middle C, saying each name.",
+      practical: "Play C D E F G A B C slowly from Middle C, saying each name. Then again, singing Do Re Mi Fa Sol La Si Do.",
       steps: [{ kind: "drill", drill: letterDrill("drill.all-letters", "Find any white key", ["C", "D", "E", "F", "G", "A", "B"], 20, 2500) }],
       gate: "twoDays",
     },
@@ -174,7 +175,7 @@ export const STAGE_1: Stage = {
       why: "Reading music means knowing not only which letter, but which one of them. Middle C is the anchor between your two hands.",
       prerequisites: ["1.3"],
       explanation: [
-        "Each C starts a new **octave**, and the number counts them from the bottom of a full piano. **Middle C is C4**, near the middle of a piano, and the C in the middle of your MiniFreak.",
+        "Each C starts a new **octave**, and the number counts them from the bottom of a full piano. **Middle C is C4** (Do), near the middle of a piano, and the C in the middle of your MiniFreak.",
         "The C below it is C3, the one above is C5. Every note from one C up to the next B shares the C's number: D4, E4 and G4 are all just above Middle C.",
         "Your MiniFreak's screen may call Middle C \"C3\". That's another naming habit for the same key; this app always uses C4.",
       ],

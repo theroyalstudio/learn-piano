@@ -11,6 +11,8 @@ const loadVexflow = () => (vexflow ??= import("vexflow/bravura"));
 export interface StaffMark {
   beat: number;
   verdicts: (Verdict | null)[];
+  /** Names under the notes, letter then solfège: ["E4", "Mi"]. */
+  names?: [string, string];
 }
 
 interface Props {
@@ -27,7 +29,7 @@ interface Props {
 
 const BASS_Y = 80;
 /** Height of one system (a line of grand staff), including the row of marks under it. */
-const SYS_H = 214;
+const SYS_H = 242;
 const MARKS_Y = 180;
 const MIN_DRAW_WIDTH = 600;
 
@@ -39,6 +41,7 @@ type Pos = { x: number; line: number };
  */
 export function Staff({ notes, beatsPerBar, current = null, marks, beats, label, timeSignature = true }: Props & { timeSignature?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
   const [pos, setPos] = useState<Map<number, Pos>>(new Map());
   const [size, setSize] = useState({ width: 0, height: 0, scale: 1 });
   const [avail, setAvail] = useState(0);
@@ -89,24 +92,61 @@ export function Staff({ notes, beatsPerBar, current = null, marks, beats, label,
   if (failed) return <p className="hint">The staff could not be drawn here.</p>;
 
   const c = current !== null ? pos.get(current) : undefined;
+  // Show at most two lines at once and keep the line being played in view, so the page itself never has to scroll.
+  const lineH = SYS_H * size.scale;
+  const line = c?.line ?? 0;
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || !lineH) return;
+    const top = Math.max(0, line * lineH - 4);
+    if (Math.abs(el.scrollTop - top) > 2) el.scrollTo({ top, behavior: reducedMotion() ? "auto" : "smooth" });
+  }, [line, lineH]);
+  // Fit the frame into the space left above the on-screen keyboard: at least one line, at most two.
+  const [room, setRoom] = useState(Infinity);
+  useEffect(() => {
+    const measure = () => {
+      const el = frame.current;
+      if (!el) return;
+      const band = (document.querySelector(".keys-band") as HTMLElement | null)?.offsetHeight ?? 0;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setRoom(window.innerHeight - band - top - 12);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [size.height]);
+  const maxH = lineH ? Math.ceil(Math.min(size.height * size.scale, lineH * 2, Math.max(lineH, room))) + 2 : undefined;
   return (
-    <figure className="staff" aria-label={label ?? "Music on the staff"}>
-      <div className="staff-inner" style={{ height: size.height * size.scale || undefined }}>
+    <figure
+      ref={frame}
+      className="staff"
+      aria-label={label ?? "Music on the staff"}
+      style={{ maxHeight: maxH }}
+    >
+      <div className="staff-inner" style={{ height: size.height * size.scale || undefined, width: size.width * size.scale || undefined }}>
         <div ref={host} className="staff-svg" />
         <svg className="staff-overlay" width={size.width * size.scale} height={size.height * size.scale} viewBox={`0 0 ${size.width || 1} ${size.height || 1}`} aria-hidden="true">
-          {c && <rect className="staff-cursor" x={c.x - 7} y={c.line * SYS_H + MARKS_Y + 16} width="26" height="2" />}
+          {c && <rect className="staff-cursor" x={c.x - 7} y={c.line * SYS_H + MARKS_Y + 52} width="26" height="2" />}
           {marks?.map((m) => {
             const p = pos.get(m.beat);
             if (!p) return null;
-            return m.verdicts.map((v, i) => (
+            const names = m.names && (
+              <g key={`${m.beat}-names`} className="staff-names">
+                <text x={p.x + 5} y={p.line * SYS_H + MARKS_Y + 28}>{m.names[0]}</text>
+                <text x={p.x + 5} y={p.line * SYS_H + MARKS_Y + 43} className="staff-solfege">{m.names[1]}</text>
+              </g>
+            );
+            return [names, ...m.verdicts.map((v, i) => (
               <VerdictShape key={`${m.beat}-${i}`} v={v} x={p.x + 5 + (i - (m.verdicts.length - 1) / 2) * 12} y={p.line * SYS_H + MARKS_Y} />
-            ));
+            ))];
           })}
         </svg>
       </div>
     </figure>
   );
 }
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function VerdictShape({ v, x, y }: { v: Verdict | null; x: number; y: number }) {
   if (v === null) return null;
@@ -206,12 +246,15 @@ function draw(VF: VF, el: HTMLElement, layout: { treble: Token[][]; bass: Token[
         new Voice({ num_beats: beatsPerBar, beat_value: 4 }).setMode(Voice.Mode.SOFT).addTickables(ns.map((n) => n.note));
       const vt = voice(tn);
       const vb = voice(bn);
+      // Eighth notes are beamed in pairs within each beat, as printed music does.
+      const beams = [...VF.Beam.generateBeams(tn.map((n) => n.note)), ...VF.Beam.generateBeams(bn.map((n) => n.note))];
       const start = Math.max(top.getNoteStartX(), bottom.getNoteStartX());
       top.setNoteStartX(start);
       bottom.setNoteStartX(start);
       new Formatter().joinVoices([vt]).joinVoices([vb]).format([vt, vb], Math.max(20, top.getNoteEndX() - start - 14));
       vt.draw(ctx, top);
       vb.draw(ctx, bottom);
+      for (const b of beams) b.setContext(ctx).draw();
       for (const { note, t } of [...tn, ...bn]) if (!t.rest && !pos.has(t.beat)) pos.set(t.beat, { x: note.getAbsoluteX(), line: li });
       x += w;
     });
