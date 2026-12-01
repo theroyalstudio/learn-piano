@@ -10,22 +10,19 @@ interface Props {
   marks?: ReadonlyMap<number, KeyMark>;
   held: ReadonlyMap<number, { velocity: number; source: InputSource }>;
   physical: KeyRange | null;
-  physicalLabel: string | null;
   letterNames: boolean;
   onPress: (midi: number, velocity: number) => void;
   onRelease: (midi: number) => void;
 }
 
-const BRACKET_Y = WHITE_H + 14;
-const HEIGHT = WHITE_H + 34;
+const HEIGHT = WHITE_H;
 
-export function Keyboard({ marks, held, physical, physicalLabel, letterNames, onPress, onRelease }: Props) {
+export function Keyboard({ marks, held, physical, letterNames, onPress, onRelease }: Props) {
   const { low, high } = displayRange(physical, held.keys());
   const { keys, width } = useMemo(() => layoutKeys(low, high), [low, high]);
   const scroller = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, number>());
 
-  const xOf = (midi: number) => keys.find((k) => k.midi === midi);
 
   // Keep the physical keyboard (or Middle C) in view on narrow screens.
   useLayoutEffect(() => {
@@ -83,8 +80,6 @@ export function Keyboard({ marks, held, physical, physicalLabel, letterNames, on
   }, [onRelease]);
 
   const outside = (midi: number) => physical !== null && (midi < physical.low || midi > physical.high);
-  const lowRect = physical ? xOf(physical.low) : undefined;
-  const highRect = physical ? xOf(physical.high) : undefined;
 
   return (
     <div className="keyboard-scroll" ref={scroller}>
@@ -144,12 +139,6 @@ export function Keyboard({ marks, held, physical, physicalLabel, letterNames, on
 
         <line x1={0} x2={width} y1={0} y2={0} className="keyboard-top" />
 
-        {lowRect && highRect && (
-          <g className="range-bracket" aria-hidden="true">
-            <path d={`M${lowRect.x + 1} ${BRACKET_Y - 5}V${BRACKET_Y}H${highRect.x + highRect.width - 1}V${BRACKET_Y - 5}`} />
-            <text x={(lowRect.x + highRect.x + highRect.width) / 2} y={BRACKET_Y + 14}>{physicalLabel}</text>
-          </g>
-        )}
       </svg>
     </div>
   );

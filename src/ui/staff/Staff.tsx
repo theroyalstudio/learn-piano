@@ -27,10 +27,10 @@ interface Props {
   label?: string;
 }
 
-const BASS_Y = 80;
+const BASS_Y = 75;
 /** Height of one system (a line of grand staff), including the row of marks under it. */
-const SYS_H = 242;
-const MARKS_Y = 180;
+const SYS_H = 212;
+const MARKS_Y = 152;
 const MIN_DRAW_WIDTH = 600;
 
 type Pos = { x: number; line: number };
@@ -202,8 +202,9 @@ function draw(VF: VF, el: HTMLElement, layout: { treble: Token[][]; bass: Token[
     barsInLine.forEach((bi, k) => {
       const first = k === 0;
       const w = natural[bi] * scale + (first ? head : 0);
-      const top = new Stave(x, y, w);
-      const bottom = new Stave(x, y + BASS_Y, w);
+      // Less empty room above each staff than VexFlow's default, so more music fits on screen.
+      const top = new Stave(x, y, w, { space_above_staff_ln: 2.5 });
+      const bottom = new Stave(x, y + BASS_Y, w, { space_above_staff_ln: 2.5 });
       if (first) {
         top.addClef("treble");
         bottom.addClef("bass");
