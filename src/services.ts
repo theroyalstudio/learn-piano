@@ -2,9 +2,27 @@ import { AudioEngine } from "./audio/AudioEngine";
 import { NoteBus } from "./core/bus";
 import { Session } from "./core/session";
 import { MidiManager } from "./midi/MidiManager";
+import type { KeyMark } from "./ui/Keyboard";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 
+/** A tiny observable value, for state shared between screens (e.g. marks on the keyboard). */
+export class ValueStore<T> {
+  private listeners = new Set<() => void>();
+  constructor(private value: T) {}
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+  getSnapshot = () => this.value;
+  set(value: T, same: (a: T, b: T) => boolean = Object.is) {
+    if (same(value, this.value)) return;
+    this.value = value;
+    for (const l of this.listeners) l();
+  }
+}
+
 export interface Services {
+  marks: ValueStore<ReadonlyMap<number, KeyMark>>;
   bus: NoteBus;
   session: Session;
   midi: MidiManager;
@@ -47,5 +65,12 @@ export function createServices(): Services {
     const name = midi.getSnapshot().selectedName;
     if (name && name !== settings.getSnapshot().deviceName) settings.update({ deviceName: name });
   });
-  return { bus, session, midi, audio, settings };
+  const marks = new ValueStore<ReadonlyMap<number, KeyMark>>(new Map());
+  return { bus, session, midi, audio, settings, marks };
+}
+
+export function sameMarks(a: ReadonlyMap<number, unknown>, b: ReadonlyMap<number, unknown>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) if (b.get(k) !== v) return false;
+  return true;
 }

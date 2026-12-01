@@ -5,9 +5,10 @@ import { noteName } from "../music/notes";
 import { Keyboard } from "./Keyboard";
 import { PlayView } from "./PlayView";
 import { SetupView } from "./SetupView";
+import { PracticeView } from "./practice/PracticeView";
 import { rangeLabel } from "./format";
 
-type Tab = "play" | "setup";
+type Tab = "play" | "practice" | "setup";
 
 export function App({ services }: { services: Services }) {
   const { bus, session, midi, audio, settings } = services;
@@ -15,6 +16,7 @@ export function App({ services }: { services: Services }) {
   const m = useSyncExternalStore(midi.subscribe, midi.getSnapshot);
   const a = useSyncExternalStore(audio.subscribe, audio.getSnapshot);
   const prefs = useSyncExternalStore(settings.subscribe, settings.getSnapshot);
+  const marks = useSyncExternalStore(services.marks.subscribe, services.marks.getSnapshot);
   const [tab, setTab] = useState<Tab>("play");
 
   // Reconnect without a prompt when the browser already granted MIDI on an earlier visit.
@@ -103,20 +105,22 @@ export function App({ services }: { services: Services }) {
         </div>
         <nav className="tabs" aria-label="Sections">
           <button className="tab" aria-pressed={tab === "play"} onClick={() => setTab("play")}>Play</button>
+          <button className="tab" aria-pressed={tab === "practice"} onClick={() => setTab("practice")}>Practice</button>
           <button className="tab" aria-pressed={tab === "setup"} onClick={() => setTab("setup")}>Setup</button>
         </nav>
       </header>
 
       <main className="content">
-        {tab === "play" ? (
+        {tab === "play" && (
           <PlayView session={s} midi={m} onCalibrate={() => session.startCalibration()} onCancelCalibration={() => session.cancelCalibration()} />
-        ) : (
-          <SetupView services={services} session={s} midi={m} audio={a} prefs={prefs} />
         )}
+        {tab === "practice" && <PracticeView services={services} />}
+        {tab === "setup" && <SetupView services={services} session={s} midi={m} audio={a} prefs={prefs} />}
       </main>
 
       <section className="keys-band" aria-label="Keyboard">
         <Keyboard
+          marks={marks}
           held={s.held}
           physical={m.connected ? s.range : null}
           physicalLabel={physicalLabel}

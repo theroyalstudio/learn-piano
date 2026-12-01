@@ -3,7 +3,11 @@ import type { InputSource, KeyRange } from "../core/types";
 import { noteInfo } from "../music/notes";
 import { BLACK_H, WHITE_H, displayRange, layoutKeys, velocityFromY } from "./keyboardLayout";
 
+export type KeyMark = "target" | "correct" | "wrong" | "early" | "late";
+
 interface Props {
+  /** Lesson marks drawn on keys: a ring for the note to play, then its result. */
+  marks?: ReadonlyMap<number, KeyMark>;
   held: ReadonlyMap<number, { velocity: number; source: InputSource }>;
   physical: KeyRange | null;
   physicalLabel: string | null;
@@ -15,7 +19,7 @@ interface Props {
 const BRACKET_Y = WHITE_H + 14;
 const HEIGHT = WHITE_H + 34;
 
-export function Keyboard({ held, physical, physicalLabel, letterNames, onPress, onRelease }: Props) {
+export function Keyboard({ marks, held, physical, physicalLabel, letterNames, onPress, onRelease }: Props) {
   const { low, high } = displayRange(physical, held.keys());
   const { keys, width } = useMemo(() => layoutKeys(low, high), [low, high]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -112,6 +116,7 @@ export function Keyboard({ held, physical, physicalLabel, letterNames, onPress, 
             <g key={k.midi} className={`key white${on ? " on" : ""}`}>
               <rect data-midi={k.midi} x={k.x} y={0} width={k.width} height={k.height} className="key-face" />
               {outside(k.midi) && !on && <rect x={k.x + 0.5} y={BLACK_H} width={k.width - 1} height={k.height - BLACK_H - 0.5} fill="url(#hatch-white)" pointerEvents="none" />}
+              {marks?.has(k.midi) && <Mark kind={marks.get(k.midi)!} cx={k.x + k.width / 2} cy={k.height - 32} on={on} black={false} />}
               {showLabel && (
                 <text x={k.x + k.width / 2} y={k.height - 10} className={`key-label${info.letter === "C" ? " c" : ""}`} pointerEvents="none">
                   {info.letter === "C" ? info.name : info.letter}
@@ -127,6 +132,7 @@ export function Keyboard({ held, physical, physicalLabel, letterNames, onPress, 
             <g key={k.midi} className={`key black${on ? " on" : ""}`}>
               <rect data-midi={k.midi} x={k.x} y={0} width={k.width} height={k.height} className="key-face" />
               {outside(k.midi) && !on && <rect x={k.x} y={0} width={k.width} height={k.height} fill="url(#hatch-black)" pointerEvents="none" />}
+              {marks?.has(k.midi) && <Mark kind={marks.get(k.midi)!} cx={k.x + k.width / 2} cy={k.height - 16} on={on} black />}
             </g>
           );
         })}
@@ -141,5 +147,23 @@ export function Keyboard({ held, physical, physicalLabel, letterNames, onPress, 
         )}
       </svg>
     </div>
+  );
+}
+
+/**
+ * Shape, not colour: a ring to play, a filled dot when right, a cross when wrong,
+ * a tick on the left (early) or right (late) of the dot.
+ */
+function Mark({ kind, cx, cy, on, black }: { kind: KeyMark; cx: number; cy: number; on: boolean; black: boolean }) {
+  const ink = black !== on ? "var(--paper)" : "var(--ink)";
+  const r = 4.5;
+  return (
+    <g className={`mark mark-${kind}`} pointerEvents="none">
+      {kind === "target" && <circle cx={cx} cy={cy} r={r} fill="none" stroke={ink} strokeWidth="1.4" />}
+      {kind !== "target" && kind !== "wrong" && <circle cx={cx} cy={cy} r={r} fill={ink} />}
+      {kind === "early" && <path d={`M${cx - 9} ${cy - 5}V${cy + 5}`} stroke={ink} strokeWidth="1.4" />}
+      {kind === "late" && <path d={`M${cx + 9} ${cy - 5}V${cy + 5}`} stroke={ink} strokeWidth="1.4" />}
+      {kind === "wrong" && <path d={`M${cx - 5} ${cy - 5}L${cx + 5} ${cy + 5}M${cx + 5} ${cy - 5}L${cx - 5} ${cy + 5}`} stroke={ink} strokeWidth="1.4" />}
+    </g>
   );
 }
